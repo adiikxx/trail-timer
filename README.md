@@ -1,0 +1,98 @@
+# Trail timer
+
+A Pomodoro focus timer you can sink into. While you work, a small hiker walks a long trail through a 3D miniature landscape. When the focus time is over, the hiker goes into a hut and rests by the fire, and so do you.
+
+It runs in the browser on Windows and Mac, works offline, and needs no account and no installation.
+
+![The hiker and the dog walking through Blossom Vale](docs/pictures/v3-walk.jpg)
+
+## Start walking
+
+1. Download [`releases/version-3/trail-timer.html`](releases/version-3/trail-timer.html). On that page, use the download button at the top right of the file.
+2. Open it with a double click in a current version of Chrome, Edge, Safari or Firefox.
+3. Write down what the hike is for, and press Start.
+
+It is a single file, so you can keep it on your desktop or on a USB stick.
+
+## What it does
+
+- **Focus and breaks.** 50 minutes of focus, 10 minutes of break and 3 rounds by default. All three can be changed under Session.
+- **One long journey.** Nine regions, from a snowy valley and a sea coast to cherry orchards, red rock and the northern lights. You continue where you stopped last time.
+- **Real breaks.** The hiker rests in a mountain hut with a fire, tea and the dog. A soft light helps you breathe slowly.
+- **A goal for every hike.** You name it before you set off, and it stays with you on the way.
+- **A trail journal.** Every finished focus round becomes a postcard of the place you reached.
+- **Life along the way.** Other hikers, groups, riders, carriages and sleighs pass by, and weather and daylight change.
+- **Sound.** Steps, wind, water, birds and the fire are made live in the browser. There are no audio files. A mixer sets how loud each part is.
+- **A calm screen.** The controls fade away while you work.
+- **Your real sky, if you like.** A switch under Session matches the light in the scene to the time of day where you are.
+
+![A break in the hut](docs/pictures/v3-hut.jpg)
+
+## Controls
+
+| Key | What it does |
+| --- | --- |
+| Space | Start, pause or resume |
+| F | Full screen |
+| Esc | Close a panel, or leave a text field |
+| Left and right arrows | Move by one minute, when the trail bar is selected |
+| Page up and page down | Move by five minutes, when the trail bar is selected |
+| Home and End | Jump to the start or the end, when the trail bar is selected |
+
+You can also drag the small trail bar under the clock, like the bar of a video.
+
+## Graphics
+
+The timer needs WebGL 2. It picks a quality level by itself and lowers it when the computer gets slow. You can set Low, Medium or High yourself under Session.
+
+## Privacy
+
+Your settings, goals, journey and journal stay in your own browser. The timer has no server and no tracking, and the offline file sends nothing anywhere. This also means that two computers, or two browsers, each keep their own journey.
+
+## Versions
+
+Every version is kept as a ready file and as source code.
+
+| Version | Ready file | Source code | What changed |
+| --- | --- | --- | --- |
+| 3 | [trail-timer.html](releases/version-3/trail-timer.html) | tag `v3.0.0` | The journey, hut breaks, goals, the journal and the dog |
+| 2 | [trail-timer.html](releases/version-2/trail-timer.html) | tag `v2.0.0` | Glass controls, a realistic hiker, company on the trail |
+| 1 | [trail-timer.html](releases/version-1/trail-timer.html) | tag `v1.0.0` | The first walk, with three trails |
+
+The [changelog](CHANGELOG.md) has the details, and the commit of each version shows every changed line.
+
+| Version 1 | Version 2 | Version 3 |
+| --- | --- | --- |
+| ![Version 1](docs/pictures/v1-walk.jpg) | ![Version 2](docs/pictures/v2-walk.jpg) | ![Version 3](docs/pictures/v3-start.jpg) |
+
+## Work on the code
+
+The code is plain JavaScript with [three.js](https://threejs.org), so nothing has to be installed. Open `src/index.html` in a browser to run it.
+
+To check the timer logic (needs Node.js):
+
+```sh
+node src/timer.test.js
+```
+
+To build the single offline file and the online folder (needs Python 3):
+
+```sh
+python3 src/build.py
+```
+
+This writes `trail-timer.html` and an `online` folder next to `src`. The online folder loads three.js from a public CDN and can go on any static web host.
+
+| Part of `src` | What it holds |
+| --- | --- |
+| `app.js`, `index.html` | Controls, panels, saving |
+| `timer.js`, `journey.js`, `journal.js` | Focus rounds, the way through the regions, postcards |
+| `world.js`, `regions.js`, `flora.js` | Landscape, regions, plants |
+| `scene.js`, `room.js`, `post.js`, `materials.js` | Weather, events, the hut, lens and light |
+| `body.js`, `rig.js`, `motion.js`, `sculpt.js` | The hiker and how they move |
+| `traffic.js`, `horse.js`, `vehicles.js`, `dog.js` | Everyone else on the trail |
+| `glass.js`, `sound.js`, `sun.js` | Glass controls, sound, the real sky |
+
+## Licence
+
+You can use, change and share this project under the [MIT licence](LICENSE). The timer includes three.js, which has its own [MIT licence](THIRD_PARTY_LICENSES.txt).
