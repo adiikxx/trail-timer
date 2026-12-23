@@ -1,0 +1,13 @@
+const assert = require('assert'), T = require('./timer.js'), M = 60000;
+T.cfg = { focus: 50, brk: 10, rounds: 2 };
+assert.equal(T.left(0), 50 * M); assert.equal(T.walked(0), 0);
+T.start(1000); assert.equal(T.left(1000 + 10 * M), 40 * M); assert.equal(T.walked(1000 + 25 * M), .5);
+T.pause(1000 + 10 * M); assert.equal(T.left(9e9), 40 * M); assert.equal(T.tick(9e9), null);
+T.start(2e6); assert.equal(T.left(2e6), 40 * M);
+assert.equal(T.tick(2e6 + 40 * M), 'break'); assert.equal(T.left(2e6 + 40 * M), 10 * M); assert.equal(T.walked(0), 1);
+assert.equal(T.tick(2e6 + 50 * M + 40000), 'focus'); assert.equal(T.left(2e6 + 50 * M + 40000), 50 * M - 40000);
+T.enter('break', 0, 0);
+assert.equal(T.tick(1e10), 'focus'); assert.equal(T.round, 1); assert.equal(T.left(1e10), 50 * M);
+T.pause(1e10); T.next(1e10); assert.equal(T.phase, 'break'); assert.equal(T.running, false); assert.equal(T.left(5e10), 10 * M);
+T.start(1e10); T.next(1e10); assert.equal(T.phase, 'idle'); assert.equal(T.running, false); assert.equal(T.left(0), 50 * M);
+console.log('timer ok');

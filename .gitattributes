@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.jpg binary
+src/three.min.js linguist-vendored
+releases/** linguist-generated
