@@ -131,15 +131,16 @@ const Body = (() => {
     if (f.beard) yield* piece(f.beard, [-.09, 1.49, -.01], [.09, 1.65, .15], .0088, PART.hair, 'hat');
     if (f.pack) { yield* piece(f.pack, [-.26, .82, -.46], [.24, 1.54, -.08], .0172, (x, y) => y < .975 ? PART.cuff : PART.pack, 'pack', () => .05); harness(); }
     if (f.scarf) yield* piece(f.scarf, [-.14, 1.42, -.14], [.14, 1.58, .14], .0112, PART.scarf, 'scarf');
-    if (L.lamp) strip(ring(f.hat || f.hair, c => mix(1.672, 1.698, .5 + .5 * c), 0, .002), () => .0115, .0035, PART.dark, 'hat', true);
+    if (L.lamp) strip(ring(f.hat || f.hair, c => mix(1.672, 1.698, .5 + .5 * c) + lampAt(f) - 1.697, 0, .002), () => .0115, .0035, PART.dark, 'hat', true);
     if (f.H === 'cap') flap(1.12, 7, 4, a => .078 * Math.pow(max(0, cos(a * 1.38)), .55), .012, .16, .028);
     if (f.H === 'helmet') flap(.95, 7, 3, a => .042 * Math.pow(max(0, cos(a * 1.62)), .6), .004, .3, .02);
     if (f.H === 'brim') flap(PI, 28, 4, () => .074, -.004, 0, 0);
-    if (L.lamp) { const z = lampZ(f); own(rbox(.052, .034, .026, 4), mtx([0, 1.697, z]).clone(), PART.dark, 'head'); own(new THREE.CylinderGeometry(.0165, .0165, .012, 14).rotateX(PI / 2), mtx([0, 1.697, z + .015]).clone(), PART.metal, 'head'); }
+    if (L.lamp) { const z = lampZ(f), y = lampAt(f); own(rbox(.052, .034, .026, 4), mtx([0, y, z]).clone(), PART.dark, 'head'); own(new THREE.CylinderGeometry(.0165, .0165, .012, 14).rotateX(PI / 2), mtx([0, y, z + .015]).clone(), PART.metal, 'head'); }
     if (L.pack) { for (const s of [-1, 1]) { own(cyl(.03, .03, .16, 10), mtx([s * .208, 1.13, -.225]).clone(), PART.metal, 'chest'); own(cyl(.02, .024, .03, 10), mtx([s * .208, 1.225, -.225]).clone(), PART.dark, 'chest'); } }
-    const g = geo(P, N, null, I); g.setAttribute('aP', new THREE.Float32BufferAttribute(A, 3)); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.lampZ = lampZ(f); return g;
+    const g = geo(P, N, null, I); g.setAttribute('aP', new THREE.Float32BufferAttribute(A, 3)); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.lampZ = lampZ(f); g.lampY = lampAt(f); return g;
   }
-  function lampZ(f) { const b = f.hat || f.hair; let z = .19; while (b(0, 1.697, z) > .002 && z > .08) z -= .002; return z + .009; }
+  const lampAt = f => f.H === 'brim' ? 1.737 : 1.697;
+  function lampZ(f) { const b = f.hat || f.hair, y = lampAt(f); let z = .19; while (b(0, y, z) > .002 && z > .08) z -= .002; return z + .009; }
 
   const CLOTH = {
     key: 'person', vd: 'attribute vec3 aP;varying vec3 vR,vC;varying vec2 vP;flat varying int vK;uniform vec3 uPal[14];uniform vec3 uLag;uniform float uGust;',
@@ -197,20 +198,27 @@ c*=mix(.34,1.,ao);float snow=smoothstep(.72,1.,gN.y+(vn(p*20.)-.5)*.6)*uSnow*(k=
     } };
   }
   let wool = null, bare = null, lensG = null, lanternG = null, cage = null;
+  const full = look => { const L = { ...DEFAULT }; for (const k in look) if (look[k] !== undefined) L[k] = look[k]; return L; }, col = c => new Color(c || '#333333');
+  const palette = L => [col('#000'), col(L.jacket), col(L.pants), col(L.skin), col(L.hair), col(L.hat), col(L.pack), col(L.boots), col(L.gloves), col(L.scarf || '#b8433a'), col('#23272c'), col('#b9c0c6'), col('#3b3f45'), col('#1b1a1a')];
   function make(look = {}) {
-    const L = { ...DEFAULT }; for (const k in look) if (look[k] !== undefined) L[k] = look[k]; const g = shape(L), fig = Rig.make(), B = fig.bones, col = c => new Color(c || '#333333'), dark = c => col(c).multiplyScalar(.42);
-    const u = { uPal: uni([col('#000'), col(L.jacket), col(L.pants), col(L.skin), col(L.hair), col(L.hat), col(L.pack), col(L.boots), col(L.gloves), col(L.scarf || '#b8433a'), col('#23272c'), col('#b9c0c6'), col('#3b3f45'), col('#1b1a1a')]), uLag: uni(new Vector3()), uGust: uni(.3), uBend: uni(new Vector4()), uStyle: uni(new Vector4(STYLE[L.jacketKind], HATS[L.hatKind], 0, 0)), uFlush: uni(0), uHair: uni(col(L.hair)) };
+    let L = full(look), g = shape(L); const fig = Rig.make(), B = fig.bones;
+    const u = { uPal: uni(palette(L)), uLag: uni(new Vector3()), uGust: uni(.3), uBend: uni(new Vector4()), uStyle: uni(new Vector4(STYLE[L.jacketKind], HATS[L.hatKind], 0, 0)), uFlush: uni(0), uHair: uni(col(L.hair)) };
     const material = mat('bare', { vertexColors: false }, { ...CLOTH, u }), mesh = new THREE.SkinnedMesh(g, material); fig.root.updateMatrixWorld(true); mesh.bind(fig.skeleton, new Matrix4()); mesh.boundingSphere = new THREE.Sphere(new Vector3(0, .9, 0), 1.5); mesh.castShadow = mesh.receiveShadow = true; fig.root.add(mesh); fig.root.scale.setScalar(L.size);
     lensG = lensG || new THREE.CircleGeometry(.0145, 14); lanternG = lanternG || build([[sph(.02, 8), '#ffffff', [0, 0, 0], [0, 0, 0], [1, 1.5, 1]]]); cage = cage || build([[cyl(.034, .038, .014, 8), '#2b2d30', [0, -.045, 0]], [cyl(.012, .038, .026, 8), '#2b2d30', [0, .05, 0]], ...[0, 1, 2, 3].map(i => [cyl(.003, .003, .09, 4), '#2b2d30', [cos(i * PI / 2) * .03, 0, sin(i * PI / 2) * .03]]), [new THREE.TorusGeometry(.024, .003, 5, 12), '#8d959c', [0, .08, 0]]]);
-    const lens = new THREE.Mesh(lensG, new THREE.MeshBasicMaterial({ color: 0x222222 })), lantern = new THREE.Mesh(lanternG, new THREE.MeshBasicMaterial({ color: 0x332211 })); lens.position.set(0, 1.697 - 1.685, g.lampZ + .022 - .125); lens.visible = !!L.lamp; B.lamp.add(lens); lantern.visible = !!L.lantern; B.lantern.add(lantern); if (L.lantern) { const c = new THREE.Mesh(cage, bare || (bare = mat('bare'))); c.castShadow = true; lantern.add(c); }
-    const tail = L.scarf ? tails(B, L.scarf, fig.root) : null, vel = new Vector3(), was = new Vector3(), lag = new Vector3(), lv = new Vector3(); let fresh = true; const bend = b => 2 * Math.acos(min(1, abs(b.quaternion.w))) / 1.6;
-    return { ...fig, look: L, lens, lantern, mesh,
+    const lens = new THREE.Mesh(lensG, new THREE.MeshBasicMaterial({ color: 0x222222 })), lantern = new THREE.Mesh(lanternG, new THREE.MeshBasicMaterial({ color: 0x332211 })); lens.position.set(0, g.lampY - 1.685, g.lampZ + .022 - .125); lens.visible = !!L.lamp; B.lamp.add(lens); lantern.visible = !!L.lantern; B.lantern.add(lantern); if (L.lantern) { const c = new THREE.Mesh(cage, bare || (bare = mat('bare'))); c.castShadow = true; lantern.add(c); }
+    let tail = L.scarf ? tails(B, L.scarf, fig.root) : null; const vel = new Vector3(), was = new Vector3(), lag = new Vector3(), lv = new Vector3(); let fresh = true; const bend = b => 2 * Math.acos(min(1, abs(b.quaternion.w))) / 1.6;
+    const loose = () => { if (!tail) return; tail.mesh.removeFromParent(); tail.g.dispose(); tail = null; };
+    return { ...fig, get look() { return L; }, lens, lantern, mesh,
+      dress(next) {
+        const old = L; L = full(next); g = shape(L); mesh.geometry = g; const P = palette(L); u.uPal.value.forEach((c, i) => c.copy(P[i])); u.uHair.value.set(L.hair); u.uStyle.value.set(STYLE[L.jacketKind], HATS[L.hatKind], 0, 0); fig.root.scale.setScalar(L.size); lens.position.z = g.lampZ + .022 - .125; lens.position.y = g.lampY - 1.685; lens.visible = !!L.lamp; lantern.visible = !!L.lantern;
+        if (L.scarf !== old.scarf) { loose(); if (L.scarf) tail = tails(B, L.scarf, fig.root); }
+      },
       step(dt, s = {}) {
         const w = s.wind || 0; T1.setFromMatrixPosition(fig.root.matrixWorld); if (fresh || T1.distanceTo(was) > 1.5) { was.copy(T1); vel.set(0, 0, 0); lag.set(0, 0, 0); lv.set(0, 0, 0); } const h = max(dt, .001); T2.copy(T1).sub(was).multiplyScalar(1 / h); vel.lerp(T2, 1 - exp(-8 * dt)); was.copy(T1); fresh = false;
         T3.set(w * .018, w * .004, w * .005).addScaledVector(vel, -.007); const n = min(10, Math.ceil(dt / .03)); for (let i = 0; i < n; i++) { const e = min(dt / n, .05); lv.addScaledVector(T2.copy(T3).sub(lag), 60 * e).multiplyScalar(exp(-6 * e)); lag.addScaledVector(lv, e); } lag.clampLength(0, .07); u.uLag.value.copy(lag); u.uGust.value = min(2.2, .12 + w);
         u.uBend.value.set(bend(B.foreL), bend(B.foreR), bend(B.shinL), bend(B.shinR)); u.uFlush.value = U.uBase.value; if (tail) tail.step(min(dt, .2), w);
       },
-      reset() { fresh = true; if (tail) tail.reset(); }, dispose() { fig.skeleton.dispose(); material.dispose(); lens.material.dispose(); lantern.material.dispose(); if (tail) tail.g.dispose(); fig.root.removeFromParent(); } };
+      reset() { fresh = true; if (tail) tail.reset(); }, dispose() { fig.skeleton.dispose(); material.dispose(); lens.material.dispose(); lantern.material.dispose(); loose(); fig.root.removeFromParent(); } };
   }
   const props = {};
   const PROPS = {
@@ -225,7 +233,7 @@ c*=mix(.34,1.,ao);float snow=smoothstep(.72,1.,gN.y+(vn(p*20.)-.5)*.6)*uSnow*(k=
   };
   function prop(k) { props[k] = props[k] || PROPS[k](); const m = new THREE.Mesh(props[k], bare || (bare = mat('bare'))); m.castShadow = true; return m; }
   function prepare(look, ms) {
-    const L = { ...DEFAULT }; for (const k in look) if (look[k] !== undefined) L[k] = look[k]; const key = keyOf(L); if (shapes[key]) return true; const g = jobs[key] = jobs[key] || sculpt(L), t = performance.now(); while (performance.now() - t < ms) { const q = g.next(); if (q.done) { shapes[key] = q.value; delete jobs[key]; return true; } } return false;
+    const L = full(look), key = keyOf(L); if (shapes[key]) return true; const g = jobs[key] = jobs[key] || sculpt(L), t = performance.now(); while (performance.now() - t < ms) { const q = g.next(); if (q.done) { shapes[key] = q.value; delete jobs[key]; return true; } } return false;
   }
   return { make, prop, prepare };
 })();

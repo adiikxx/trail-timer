@@ -24,13 +24,17 @@ const Dog = (() => {
     else { w = m(.085, .05, X) * m(.29, .33, z) * sm(.7, .62, y); if (z > .1 && z < .3) w = Math.max(w, m(.05, .03, X) * sm(.36, .33, y)); l = z > .24 ? 1.15 : z < -.2 && y < .45 ? 1.1 : .85; r = m(.36, .32, y) * (z < -.18 ? 1 : 0) * .8; }
     _c.set(BLACK).lerp(sun1.set(RUST), cl(r)).lerp(sun1.set(WHITE), cl(w)); return [_c.r, _c.g, _c.b, l];
   }
-  const sun1 = new Color(), LAYERS = 12;
+  const sun1 = new Color(), LAYERS = 12, scratch = new Float32Array(names.length);
+  function weigh(x, y, z, i, SI, SW) {
+    const W = scratch.fill(0); let s = 0; for (const p of PARTS) { const w = Math.exp(-Math.max(-.01, p.d(x, y, z)) / .014); typeof p.bone === 'string' ? W[ID[p.bone]] += w : p.bone(w, W, x, y, z); }
+    for (let j = 0; j < 4; j++) { let q = 0; for (let k = 1; k < W.length; k++) if (W[k] > W[q]) q = k; SI[i * 4 + j] = q; SW[i * 4 + j] = W[q]; s += W[q]; W[q] = 0; } for (let j = 0; j < 4; j++) SW[i * 4 + j] /= s;
+  }
+  const covered = (x, y, z) => { if (z < .1 || y < .38 || y > .74) return 0; const k = ((y - .565) * .874 + (z - .285) * .486) / .103, band = sm(-.04, .2, k) * sm(1.02, .78, k), bib = z > .3 ? sm(.012, -.012, Math.abs(x) - (y - .395) * .82) * sm(.7, .6, y) : 0; return Math.max(band, bib); };
   let made = null, job = null;
   function* sculpt() {
-    const m = yield* Sculpt.carve(F, [-.2, -.02, -.72], [.2, .92, .68], .0155), n = m.P.length / 3, W = new Float32Array(names.length), col = new Float32Array(n * 3), len = new Float32Array(n), SI = new Uint8Array(n * 4), SW = new Float32Array(n * 4);
+    const m = yield* Sculpt.carve(F, [-.2, -.02, -.72], [.2, .92, .68], .0155), n = m.P.length / 3, col = new Float32Array(n * 3), len = new Float32Array(n), SI = new Uint8Array(n * 4), SW = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) {
-      if (i % 160 === 0) yield; const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2], c = hue(x, y, z); col.set(c.slice(0, 3), i * 3); len[i] = c[3]; W.fill(0); for (const p of PARTS) { const w = Math.exp(-Math.max(-.01, p.d(x, y, z)) / .014); typeof p.bone === 'string' ? W[ID[p.bone]] += w : p.bone(w, W, x, y, z); }
-      let s = 0; for (let j = 0; j < 4; j++) { let q = 0; for (let k = 1; k < W.length; k++) if (W[k] > W[q]) q = k; SI[i * 4 + j] = q; SW[i * 4 + j] = W[q]; s += W[q]; W[q] = 0; } for (let j = 0; j < 4; j++) SW[i * 4 + j] /= s;
+      if (i % 160 === 0) yield; const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2], c = hue(x, y, z); col.set(c.slice(0, 3), i * 3); len[i] = c[3] * (1 - .84 * covered(x, y, z)); weigh(x, y, z, i, SI, SW);
     }
     const pack = (a, b) => { const k = b - a, g = new THREE.BufferGeometry(), rep = (src, T) => { const o = new T(src.length * k); for (let i = 0; i < k; i++) o.set(src, i * src.length); return o; }, S = new Float32Array(n * k * 2), I = new Uint32Array(m.I.length * k); for (let q = 0; q < k; q++) { for (let i = 0; i < n; i++) { S[(q * n + i) * 2] = (a + q) / LAYERS; S[(q * n + i) * 2 + 1] = len[i]; } for (let i = 0; i < m.I.length; i++) I[q * m.I.length + i] = m.I[i] + q * n; } g.setAttribute('position', new THREE.BufferAttribute(rep(m.P, Float32Array), 3)); g.setAttribute('normal', new THREE.BufferAttribute(rep(m.N, Float32Array), 3)); g.setAttribute('color', new THREE.BufferAttribute(rep(col, Float32Array), 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(rep(SI, Uint8Array), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(rep(SW, Float32Array), 4)); g.setAttribute('aS', new THREE.BufferAttribute(S, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g; };
     return { skin: pack(0, 1), fur: pack(1, LAYERS + 1), per: m.I.length };
@@ -42,19 +46,19 @@ const Dog = (() => {
     const P = [], head = [[sph(.021, 14), '#0d0b0b', [0, .772, .637], [0, 0, 0], [1.05, .78, .8]], [cap(.0035, .02), '#1a1414', [0, .745, .64], [0, 0, 0]], [rbox(.044, .004, .05, 4), '#1a1112', [0, .722, .6], [.05, 0, 0]]]; for (const k of [-1, 1]) head.push([sph(.0125, 14), '#2a150a', [k * .04, .815, .513]], [sph(.0032, 8), '#ffffff', [k * .037 + .004, .8205, .5245]]);
     const red = '#b9302a', rim = '#e9c9a4', axis = [[0, .565, .285], [0, .655, .335]], dir = new Vector3(0, .09, .05).normalize(), side = new Vector3(1, 0, 0), fwd = new Vector3().crossVectors(side, dir), N = 40, ring = [];
     const edge = (t, k) => { const c = new Vector3(0, mix(axis[0][1], axis[1][1], k), mix(axis[0][2], axis[1][2], k)), o = side.clone().multiplyScalar(Math.cos(t)).addScaledVector(fwd, Math.sin(t)); let r = .05; for (let i = 0; i < 40 && F(c.x + o.x * r, c.y + o.y * r, c.z + o.z * r) < .02; i++) r += .005; return c.addScaledVector(o, r); };
-    const pos = [], col = [], add = (a, b, c, h) => { for (const q of [a, b, c]) { pos.push(q.x, q.y, q.z); _c.set(h); col.push(_c.r, _c.g, _c.b); } }, quad = (a, b, c, d, h) => { add(a, b, c, h); add(a, c, d, h); }, front = fwd.z > 0 ? 1 : -1;
+    const pos = [], col = [], gold = [], add = (a, b, c, h) => { for (const q of [a, b, c]) { pos.push(q.x, q.y, q.z); _c.set(h); col.push(_c.r, _c.g, _c.b); _c.set(h === rim ? '#f4eee0' : '#f0b02c'); gold.push(_c.r, _c.g, _c.b); } }, quad = (a, b, c, d, h) => { add(a, b, c, h); add(a, c, d, h); }, front = fwd.z > 0 ? 1 : -1;
     for (let i = 0; i <= N; i++) { const t = i / N * Math.PI * 2; ring.push([edge(t, .16), edge(t, .5), edge(t, .8)]); ring[i][1].addScaledVector(side, Math.cos(t) * .008).addScaledVector(fwd, Math.sin(t) * .008); }
     for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) quad(ring[i][j], ring[i + 1][j], ring[i + 1][j + 1], ring[i][j + 1], red);
     const tip = new Vector3(0, .385, .405), M = 16, row = (u, v) => { const t = Math.PI / 2 * front + (u - .5) * 2.5, a = edge(t, .3), p = a.lerp(tip, v * (1 - Math.abs(2 * u - 1) * .55 * v)); if (v > 0) { p.x *= 1 - v * .1; for (let i = 0; i < 12 && F(p.x, p.y, p.z) < .03; i++) { p.z += .006; } } return p; };
     for (let i = 0; i < M; i++) for (let j = 0; j < 8; j++) { const a = i / M, b = (i + 1) / M, c = j / 8, d = (j + 1) / 8; quad(row(a, c), row(b, c), row(b, d), row(a, d), j === 7 ? rim : red); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return [build(head), g];
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const c = pos.length / 3, SI = new Uint8Array(c * 4), SW = new Float32Array(c * 4); for (let i = 0; i < c; i++) weigh(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], i, SI, SW); g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4)); g.ways = [g.attributes.color, new THREE.Float32BufferAttribute(gold, 3)]; neck = g; return [build(head), g];
   }
 
-  const root = new THREE.Group(), bones = {}, R = { q: {}, p: {} }; let skel, shell, coat, FURM;
+  const root = new THREE.Group(), bones = {}, R = { q: {}, p: {} }; let skel, shell, coat, FURM, neck = null, tied = false;
   function assemble(g) {
     for (const n of names) { const b = bones[n] = new THREE.Bone(), p = J[n][0], a = at(n), o = p ? at(p) : [0, 0, 0]; b.position.set(a[0] - o[0], a[1] - o[1], a[2] - o[2]); (p ? bones[p] : root).add(b); }
-    root.updateMatrixWorld(true); skel = new THREE.Skeleton(names.map(n => bones[n])); FURM = mat('bare', { roughness: 1 }, FUR); const bind = (geom, cast) => { const m = new THREE.SkinnedMesh(geom, FURM); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; m.bind(skel, new Matrix4()); root.add(m); return m; };
-    coat = bind(g.skin, true); shell = bind(g.fur, false); shell.per = g.per; const [h, b] = trim(), gloss = mat('bare', { roughness: .25 }), cloth = mat('bare', { side: THREE.DoubleSide }), hang = (geom, bone, m) => { const q = new THREE.Mesh(geom.translate(...at(bone).map(v => -v)), m); q.castShadow = true; q.receiveShadow = true; q.frustumCulled = false; bones[bone].add(q); }; hang(h, 'head', gloss); hang(b, 'neck', cloth); root.traverse(o => { o.layers.enable(0); }); made = true;
+    root.updateMatrixWorld(true); skel = new THREE.Skeleton(names.map(n => bones[n])); FURM = mat('bare', { roughness: 1 }, FUR); const bind = (geom, cast, look = FURM) => { const m = new THREE.SkinnedMesh(geom, look); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; m.bind(skel, new Matrix4()); root.add(m); return m; };
+    coat = bind(g.skin, true); shell = bind(g.fur, false); shell.per = g.per; const [h, b] = trim(), gloss = mat('bare', { roughness: .25 }), cloth = mat('bare', { side: THREE.DoubleSide }), hang = (geom, bone, m) => { const q = new THREE.Mesh(geom.translate(...at(bone).map(v => -v)), m); q.castShadow = true; q.receiveShadow = true; q.frustumCulled = false; bones[bone].add(q); }; hang(h, 'head', gloss); bind(b, true, cloth); api.tie(tied); root.traverse(o => { o.layers.enable(0); }); made = true;
   }
 
   const POSE = {
@@ -94,18 +98,20 @@ const Dog = (() => {
   const D = { x: 0, z: 0, yaw: 1.57, v: 0, mode: 'sit', t: 0, sniff: 40, lead: .8, still: 0, side: .62 }, face = new Vector3(), tgt = new Vector3();
   const turn = (to, k, dt) => { let q = to - D.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); D.yaw += cl(q * ease(k, dt), -2.7 * dt, 2.7 * dt); D.yaw = Math.atan2(Math.sin(D.yaw), Math.cos(D.yaw)); return Math.abs(q); };
   function follow(dt, hk, w, lv, T0, seen) {
-    if (root.parent !== Scene.scene) Scene.scene.add(root); D.t += dt; const act = hk.act, hz = w.T(hk.x) - 4.9 * hk.off, prep = Scene.prep, fire = act && act.kind !== 'hut' && act.st >= 0 && act.st < 9, door = act && act.kind === 'hut', near = Traffic.near; let pose = 'stand', want, wag = 0, aim = null, keep = null; if (D.px != null && (act || near || hk.v < .1 || hk.x - D.x > 1.5)) { D.px = null; D.sniff = 35 + Math.random() * 60; }
+    if (root.parent !== Scene.scene) Scene.scene.add(root); D.t += dt; const act = hk.act, hz = w.T(hk.x) - 4.9 * hk.off, prep = Scene.prep, fire = act && act.kind !== 'hut' && act.st >= 0 && act.st < 9, door = act && act.kind === 'hut', near = Traffic.near, find = !act && Kit.item && Kit.item.x - hk.x < 4.6 && Kit.item.k < 5.3 ? Kit.item : null; let pose = 'stand', want, wag = 0, aim = null, keep = null; if (D.px != null && (act || near || find || hk.v < .1 || hk.x - D.x > 1.5)) { D.px = null; D.sniff = 35 + Math.random() * 60; }
     if (fire && (act.st > 0 || hk.off > .4)) { tgt.set(act.x + .28, 0, w.T(act.x) - 4.9 + .98); keep = .95; }
+    else if (find) { const by = D.x > hk.x + .85; tgt.x = by ? find.x + .78 : hk.x + 1.7; tgt.z = w.T(tgt.x) + (by ? -.34 : .74); keep = -1.22; }
     else if (door) tgt.set(hk.x - .25, 0, hz + (hk.off > .1 ? .85 : .6));
     else {
       if (hk.v > .3 && !near && (D.sniff -= dt) < 0) { if (D.sniff > -5.5 && hk.x - D.x < 1.5) { D.px = D.px ?? D.x + .5; } else { D.sniff = 35 + Math.random() * 60; D.px = null; D.lead = Math.random() < .6 ? .9 : -.75; } } const calmly = hk.v < .1; D.still = calmly ? D.still + dt : 0;
-      const off = D.z - w.T(D.x), back = D.x < hk.x - .6, lead = near ? -1.05 : calmly ? .5 : back && off < .42 ? -.8 : D.lead, sd = near && back ? .12 : calmly ? .5 : D.side; tgt.set(D.px != null ? D.px : hk.x + lead, 0, 0); tgt.z = w.T(tgt.x) + (D.px != null ? .85 : sd);
+      const off = D.z - w.T(D.x), back = D.x < hk.x - .6, lead = near ? -1.05 : calmly ? .5 : back && off < .42 ? -.8 : D.lead, sd = near && back ? .12 : calmly ? .5 : D.side; tgt.set(D.px != null ? D.px : hk.x + lead, 0, 0); tgt.z = w.T(tgt.x) + (D.px != null ? .85 : sd); if (calmly && D.x < hk.x + .25 && D.z - hz < .62) { tgt.x = hk.x + .1; tgt.z = hz + .84; }
     }
     const dx = tgt.x - D.x, dz = tgt.z - D.z, gap = Math.hypot(dx, dz), run = hk.off > .02 && !fire ? .5 : hk.v; if (gap > 7) { D.x = tgt.x; D.z = tgt.z; D.v = 0; D.yaw = 1.57; }
-    const moving = hk.v > .12 && !fire, dir = moving ? Math.atan2(Math.max(.75, dx + .9), cl(dz, -.6, .6)) : Math.atan2(dx, dz), front = Math.cos(dir - D.yaw); want = moving ? cl((D.px != null ? 0 : hk.v) + dx * .9, 0, 1.9) : gap < (D.v > .05 ? .06 : .3) ? 0 : cl(gap * 1.3 + .12, 0, 1.9); if (D.px != null && dx < .15) want = 0; if (!moving && want > 0) want *= cl(.3 + front, .14, 1);
+    const moving = hk.v > .12 && !fire && !find, dir = moving ? Math.atan2(Math.max(.75, dx + .9), cl(dz, -.6, .6)) : Math.atan2(dx, dz), front = Math.cos(dir - D.yaw); want = moving ? cl((D.px != null ? 0 : hk.v) + dx * .9, 0, 1.9) : gap < (D.v > .05 ? .06 : .3) ? 0 : cl(gap * 1.3 + .12, 0, 1.9); if (D.px != null && dx < .15) want = 0; if (!moving && want > 0) want *= cl(.3 + front, .14, 1);
     D.v += (want - D.v) * ease(want > D.v ? 3 : 4.5, dt); if (D.v < .02 && !want) D.v = 0; if (D.v > .05) turn(dir, 3.2, dt); D.x += Math.sin(D.yaw) * D.v * dt; D.z += Math.cos(D.yaw) * D.v * dt;
     if (D.v < .08) {
       if (fire) { turn(keep, 1.6, dt); pose = act.st < 2 || act.t < 14 ? 'sit' : T0.kind === 'stars' || act.t % 70 < 26 ? 'lie' : 'sleep'; aim = pose === 'sleep' ? null : face.set(act.x + 1.05, w.h(act.x, D.z) + .5, w.T(act.x) - 4.9); }
+      else if (find) { turn(keep, 3, dt); pose = find.k < 0 && D.t % 5 < 1.6 ? 'sniff' : 'sit'; aim = find.k > 2.7 ? face.set(hk.x, w.h(hk.x, hz) + 1.6, hz) : find.mesh.position; wag = 1; }
       else if (D.px != null) pose = 'sniff';
       else if (!door && D.still > .9 && (prep < 0 || prep < 6.9)) { pose = D.still > 120 && !T0.idle ? 'lie' : 'sit'; turn(T0.idle ? 1.05 : 1.3, 1.2, dt); aim = (D.t * .11 + 1.2) % 2 < 1.15 || prep >= 0 ? face.set(hk.x, w.h(hk.x, hz) + 1.6, hz) : null; wag = prep >= 0 ? 1 : aim ? .45 : 0; }
       else if (prep >= 6.9) wag = 1;
@@ -117,6 +123,7 @@ const Dog = (() => {
   const api = {
     on: false, root, D, P, POSE, step, F, follow,
     prepare(ms) { if (made) return true; job = job || sculpt(); const t = performance.now(); let q; do { q = job.next(); if (q.done) { assemble(q.value); api.on = true; api.home(Scene.hk); return true; } } while (performance.now() - t < ms); return false; },
+    tie(gold) { tied = gold; if (neck) neck.setAttribute('color', neck.ways[gold ? 1 : 0]); },
     home(hk) { const w = Scene.world; if (!w) return; if (Room.busy) return api.settle(Room.scene, Room.spot.DOG, Room.spot.FIRE); D.x = hk.x + (hk.off > 1 ? -.35 : .5); D.z = w.T(D.x) - 4.9 * hk.off + (hk.off > 1 ? .7 : .5); D.yaw = hk.off > 1 ? 0 : 1.05; D.v = 0; D.px = null; D.sniff = 30 + Math.random() * 40; D.still = 9; Object.assign(P, POSE[hk.off > 1 || hk.v > .1 ? 'stand' : 'sit']); Scene.scene.add(root); },
     settle(scene, [x, z], fire) { scene.add(root); root.position.set(x, .045, z); root.rotation.set(0, -1.32, 0); D.fire = face.set(fire[0], .45, fire[1]).clone(); Object.assign(P, POSE.sit); g.amt = 0; },
     rest(dt, since) { show(LAYERS); const u = since % 64, pose = since < 7 ? 'sit' : since < 26 ? 'lie' : u > 44 && u < 55 ? 'lie' : 'sleep'; step(dt, { pose, v: 0, wag: pose === 'sit' ? .5 : u > 45 && u < 48 ? .7 : 0, look: pose === 'sleep' ? null : u % 13 < 7 ? D.fire : v4.set(.7, 1.3, -1.1) }); },

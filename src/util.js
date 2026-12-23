@@ -5,7 +5,12 @@ const TIERS = {
   low: { px: 1.2, taps: 28, shadow: 2048, ao: 0, rays: 0, grass: .55, people: 5, still: 30 },
   medium: { px: 1.9, taps: 40, shadow: 2048, ao: 0, rays: 0, grass: 1, people: 7, still: 30 },
   high: { px: 3.8, taps: 72, shadow: 4096, ao: 1, rays: 1, grass: 2, people: 12, still: 60 },
-}, Q = { tier: 'medium', ...TIERS.medium };
+}, FILM = {
+  none: { ss: 1, vol: 0, mir: 0, gi: 0, pen: 0 },
+  low: {},
+  medium: { px: 2.3, taps: 56, shadow: 4096, ao: 1, rays: 1, vol: 14, mir: 26 },
+  high: { px: 5, ss: 1.5, taps: 96, rays: 1, ao: 1, gi: 1, vol: 26, mir: 40, pen: 1 },
+}, Q = { tier: 'medium', ...FILM.none, ...TIERS.medium };
 const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const sm = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

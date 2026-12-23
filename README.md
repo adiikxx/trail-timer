@@ -4,11 +4,11 @@ A Pomodoro focus timer you can sink into. While you work, a small hiker walks a 
 
 It runs in the browser on Windows and Mac, works offline, and needs no account and no installation.
 
-![The hiker and the dog walking through a wheat field](docs/pictures/v4-walk.jpg)
+![The hiker and the dog walking through a golden larch forest](docs/pictures/v5-walk.jpg)
 
 ## Start walking
 
-1. Download [`releases/version-4/trail-timer.html`](releases/version-4/trail-timer.html). On that page, use the download button at the top right of the file.
+1. Download [`releases/version-5/trail-timer.html`](releases/version-5/trail-timer.html). On that page, use the download button at the top right of the file.
 2. Open it with a double click in a current version of Chrome, Edge, Safari or Firefox.
 3. Write down what the hike is for, and press Start.
 
@@ -18,14 +18,20 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 
 - **Focus and breaks.** 50 minutes of focus, 10 minutes of break and 3 rounds by default. All three can be changed under Session.
 - **One long journey.** Nine regions, from a snowy valley and a sea coast to cherry orchards, red rock and the northern lights. You continue where you stopped last time.
+- **Your own hiker.** Choose female or male, the skin tone and the hair. Every region hides one small thing to find, such as a scarf, a feather or a walking stick, and the hiker can wear it.
 - **Real breaks.** The hiker rests in a house with a fire, tea and the dog. Every region has its own house and its own room. A soft light helps you breathe slowly.
 - **A goal for every hike.** You name it before you set off, and it stays with you on the way.
 - **A trail journal.** Every finished focus round becomes a postcard of the place you reached.
 - **Life along the way.** Other hikers, groups, riders, carriages and sleighs pass by or walk with you for a while. The trail runs past wheat fields, streams, windmills and a lighthouse, and weather and daylight change.
 - **A living camera.** It sways, looks around, dives into the fields and turns to the people you meet. A switch under Session keeps it still.
+- **Cinematic mode.** A wide picture with black bars, film shots, reflections in the water, light beams between the trees and softer shadows. It steps down by itself when the computer gets slow.
 - **Sound.** Steps, wind, water, birds and the fire are made live in the browser. There are no audio files. A mixer sets how loud each part is.
-- **A calm screen.** The controls fade away while you work.
+- **A calm screen.** The controls fade away while you work, and the clock shows only the minutes until the last one begins.
 - **Your real sky, if you like.** A switch under Session matches the light in the scene to the time of day where you are.
+
+| Your hiker and the things they found | Cinematic mode |
+| --- | --- |
+| ![The panel with skin tone, hair and nine finds](docs/pictures/v5-hiker.jpg) | ![A wide film picture with black bars](docs/pictures/v5-cinema.jpg) |
 
 | Arriving in Blossom Vale | A break on Fjord Road | A rest by the campfire |
 | --- | --- | --- |
@@ -37,6 +43,7 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 | --- | --- |
 | Space | Start, pause or resume |
 | F | Full screen |
+| C | Cinematic mode on or off |
 | Esc | Close a panel, or leave a text field |
 | Left and right arrows | Move by one minute, when the trail bar is selected |
 | Page up and page down | Move by five minutes, when the trail bar is selected |
@@ -46,11 +53,11 @@ You can also drag the small trail bar under the clock, like the bar of a video.
 
 ## Graphics
 
-The timer needs WebGL 2. It picks a quality level by itself and lowers it when the computer gets slow. You can set Low, Medium or High yourself under Session.
+The timer needs WebGL 2. It picks a quality level by itself and lowers it when the computer gets slow. You can set Low, Medium or High yourself under Session. Cinematic mode needs the most power, so a computer with a separate graphics card shows it best.
 
 ## Privacy
 
-Your settings, goals, journey and journal stay in your own browser. The timer has no server and no tracking, and the offline file sends nothing anywhere. This also means that two computers, or two browsers, each keep their own journey.
+Your settings, hiker, goals, journey and journal stay in your own browser. The timer has no server and no tracking, and the offline file sends nothing anywhere. This also means that two computers, or two browsers, each keep their own journey.
 
 ## Versions
 
@@ -58,6 +65,7 @@ Every version is kept as a ready file and as source code.
 
 | Version | Ready file | Source code | What changed |
 | --- | --- | --- | --- |
+| 5 | [trail-timer.html](releases/version-5/trail-timer.html) | tag `v5.0.0` | Your own hiker, nine finds, cinematic mode and new clocks |
 | 4 | [trail-timer.html](releases/version-4/trail-timer.html) | tag `v4.0.0` | The living camera, fields and streams, houses and rooms for every region |
 | 3 | [trail-timer.html](releases/version-3/trail-timer.html) | tag `v3.0.0` | The journey, hut breaks, goals, the journal and the dog |
 | 2 | [trail-timer.html](releases/version-2/trail-timer.html) | tag `v2.0.0` | Glass controls, a realistic hiker, company on the trail |
@@ -65,9 +73,9 @@ Every version is kept as a ready file and as source code.
 
 The [changelog](CHANGELOG.md) has the details, and the commit of each version shows every changed line.
 
-| Version 1 | Version 2 | Version 3 | Version 4 |
-| --- | --- | --- | --- |
-| ![Version 1](docs/pictures/v1-walk.jpg) | ![Version 2](docs/pictures/v2-walk.jpg) | ![Version 3](docs/pictures/v3-start.jpg) | ![Version 4](docs/pictures/v4-walk.jpg) |
+| Version 1 | Version 2 | Version 3 | Version 4 | Version 5 |
+| --- | --- | --- | --- | --- |
+| ![Version 1](docs/pictures/v1-walk.jpg) | ![Version 2](docs/pictures/v2-walk.jpg) | ![Version 3](docs/pictures/v3-start.jpg) | ![Version 4](docs/pictures/v4-walk.jpg) | ![Version 5](docs/pictures/v5-walk.jpg) |
 
 ## Work on the code
 
@@ -95,9 +103,10 @@ This writes `trail-timer.html` and an `online` folder next to `src`. The online 
 | `scene.js`, `room.js`, `decor.js`, `post.js`, `materials.js` | Weather, events, the rooms, lens and light |
 | `director.js` | The camera |
 | `body.js`, `rig.js`, `motion.js`, `sculpt.js` | The hiker and how they move |
+| `kit.js` | The choices for the hiker and the nine finds |
 | `traffic.js`, `horse.js`, `vehicles.js`, `dog.js` | Everyone else on the trail |
 | `glass.js`, `sound.js`, `sun.js` | Glass controls, sound, the real sky |
 
 ## Licence
 
-You can use, change and share this project under the [MIT licence](LICENSE). The timer includes three.js, which has its own [MIT licence](THIRD_PARTY_LICENSES.txt).
+You can use, change and share this project under the [MIT licence](LICENSE). The timer includes three.js under its own MIT licence, and the digits of the font Big Shoulders Display under the SIL Open Font License. Both texts are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).

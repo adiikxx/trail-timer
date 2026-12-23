@@ -71,7 +71,7 @@ gl_FragColor=vec4(clamp(c,0.,1.)*cov,cov);}`,
   function step(cam) {
     const now = performance.now(), dt = cl((now - last) / 1000, .001, .034), away = body.classList.contains('away'), on = body.classList.contains('run') ? 1 : 0, ease = k => 1 - Math.exp(-k * dt); last = now;
     if (dead) return; if (dock < 0 || calm) { dock = away ? 0 : 1; run = on; } const go = (v, to) => v + cl(to - v, -dt / .9, dt / .9);
-    dock = go(dock, away ? 0 : 1); run = go(run, on); PU.uShade.value.set(Room.busy ? .82 : 0, sm(0, 1, dock), sm(0, 1, run)); PU.uDeep.value.copy(PU.uTint.value).convertLinearToSRGB(); GU.uSolid.value = plain.matches ? .9 : 0;
+    dock = go(dock, away ? 0 : 1); run = go(run, on); PU.uShade.value.set(Room.busy ? Scene.film ? .82 * dock : .82 : 0, sm(0, 1, dock), sm(0, 1, run)); PU.uDeep.value.copy(PU.uTint.value).convertLinearToSRGB(); GU.uSolid.value = plain.matches ? .9 : 0;
     let n = 0; if (away && !seen) { GU.uN.value = 0; return; } seen = false;
     ptr.px += (ptr.x - ptr.px) * ease(16); ptr.py += (ptr.y - ptr.py) * ease(16); GU.uPtr.value.set(ptr.px, ptr.py, GU.uPtr.value.z + (ptr.on - GU.uPtr.value.z) * ease(7));
     for (const g of els) {

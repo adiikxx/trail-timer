@@ -249,14 +249,14 @@ const Traffic = (() => {
     w[last] *= last === 'hikers' ? .8 : .3; let r = Math.random() * Object.values(w).reduce((a, b) => a + b); for (const k in w) if ((r -= w[k]) <= 0) return k; return '';
   }
   function schedule(dt) {
-    const walks = T0.focus && T0.run, awake = walks || T0.brk; if (walks && !was) { if (was === null) wait = some(24, 50); was = true; } if (T0.idle) was = null;
+    if (api.hold) return; const walks = T0.focus && T0.run, awake = walks || T0.brk; if (walks && !was) { if (was === null) wait = some(24, 50); was = true; } if (T0.idle) was = null;
     if (!list.length && !asked.length) { if (awake) { if ((wait -= dt) < 0) { const k = choose(false); wait = some(38, 95); if (k) asked.push(last = k); } } else if ((calm -= dt) < 0) { calm = some(80, 190); const k = choose(true); if (k) asked.push(last = k); } }
     if (list.length === 1 && list[0].kind === 'group' && list[0].joined && !list[0].going && !asked.length) { if (extra > 1e8) extra = Math.random() < .65 ? some(16, 70) : 1e8; if ((extra -= dt) < 0) { extra = 1e8; asked.push(Math.random() < .6 || H.x / W.total > .75 ? 'hikers' : 'rider'); } } else extra = 1e9;
     if (asked.length && (tryT -= dt) < 0) { tryT = .4; R = rng(++seed); for (let i = 0; i < 9; i++) { const c = list.length < 2 && sketch(asked[0], i); if (c) { begin(c); asked.shift(); break; } } }
   }
 
   const cast = [], lamps = [], api = {
-    kinds, near: null,
+    kinds, near: null, hold: false, get alone() { return !list.length && !asked.length; },
     init(o) { ({ scene, cam, say, snd } = o); },
     world(w) {
       api.clear(); W = w; rivers = []; for (let x = w.start - 90; x < Math.min(w.total, w.start + w.R * w.L) + 90; x += 20) { const a = w.river(x), r = w.river(x + 1) < a ? x + a : x - a; if (a < 80 && !rivers.some(q => Math.abs(q - r) < 1)) rivers.push(r); }

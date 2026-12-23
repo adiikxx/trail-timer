@@ -61,9 +61,9 @@ vec3 vv=(viewMatrix*vec4(v,0.)).xyz;a.xyz+=vv*position.y*(.75+aS*.5);vec2 sd=nor
 
   const splash = (x, z, k) => { const y = world.h(x, z) + .03; for (let i = 0; i < 7; i++) { const a = i * .9 + Math.random(); puff(x, y, z, Math.cos(a) * rnd(.3, .9) * k, rnd(.7, 1.5) * k, Math.sin(a) * rnd(.3, .9) * k, rnd(.22, .4), .022, .012, [.9, .95, 1], .75); } };
   function makeHiker(e) {
-    const h = Motion.make(Body.make({ detail: 'hero', lamp: true, lantern: true, jacket: e.jacket, hat: e.hat, ...e.look }), { poles: 1, cup: true });
+    const h = Motion.make(Body.make(Kit.hero(e)), { poles: 1, cup: true });
     const cone = new THREE.Mesh(new THREE.ConeGeometry(1.75, 6.5, 28, 1, true).translate(0, -3.25, 0).rotateX(-Math.PI / 2 + .29), new THREE.ShaderMaterial({ uniforms: { uLi: U.uLi }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float d;varying vec3 n,v;void main(){d=length(position)/6.7;vec4 mv=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}', fragmentShader: 'varying float d;varying vec3 n,v;uniform float uLi;void main(){float a=pow(abs(dot(normalize(n),v)),1.6)*pow(max(0.,1.-d),1.7)*.16*uLi/3.;gl_FragColor=vec4(vec3(1.,.86,.6)*a,1.);}' })); h.body.bones.lamp.add(cone); h.cone = cone;
-    h.onStep = (n, x, z) => { const p = world.pool(x, z); if (p) splash(x, z, 1); onStep(U.uBase.value > .5 || U.uSnow.value > .4, U.uWet.value, p); }; return h;
+    h.onStep = (n, x, z) => { const p = world.pool(x, z); if (p) splash(x, z, 1); onStep(U.uBase.value > .5 || U.uSnow.value > .4, U.uWet.value, p); }; Kit.wear(h); return h;
   }
   const flameU = { ...U, uF: uni(0) };
   function makeFlame(u, w = 1.15, h = 1.6, near = .25) {
@@ -136,7 +136,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
   function force(k) {
     if (Traffic.kinds.includes(k)) return Traffic.force(k, hk, T0);
     if (k === 'rain' && U.uBase.value > .5) k = 'snow';
-    if (RARE.has(k) && !T0.brk) return false; if (k === 'campfire') { if (!hk.act && T0.focus && T0.tx - hk.x < 90 && world.free(hk.x + .3, world.T(hk.x) - 4.9, 2)) { if (Traffic.busy) { hold ||= 40; return true; } hold = 0; beginRest(rnd(...EV.campfire.d)); } else return hold = 0, false; }
+    if (RARE.has(k) && !T0.brk) return false; if (k === 'campfire') { if (!hk.act && !Kit.still && T0.focus && T0.tx - hk.x < 90 && world.free(hk.x + .3, world.T(hk.x) - 4.9, 2)) { if (Traffic.busy) { hold ||= 40; return true; } hold = 0; beginRest(rnd(...EV.campfire.d)); } else return hold = 0, false; }
     else { for (const n of EV[k].not || []) delete on[n]; on[k] = rnd(...EV[k].d); if (k === 'birds') bird.t = 0; if (k === 'visitor') startVisitor(); if (EV[k].night && lv.night < .5) on.night = Math.max(on.night || 0, on[k] + 6); }
     onSay(k === 'visitor' && world.e.id === 'winter' ? 'A fox stops by' : EV[k].say); onCue(k); return true;
   }
@@ -208,19 +208,20 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     } else {
       const near0 = campX - hk.x;
       if (T0.scrub) hk.v = 0; else if (T0.brk) { if (near0 > .04) walk(dt, true, campX - (near0 < 1 ? PACE * 2 * (1 - near0) : 0)); else { hk.x += (campX - hk.x) * ease(2.5, dt); hk.v *= 1 - ease(2.5, dt); if (T0.left > 25) { beginRest(Infinity, T0.kind); hk.act.x = campX; } } }
-      else walk(dt, T0.focus && T0.run && !hk.halt, T0.tx);
-      hk.idleT -= dt; if (hk.idleT < 0) { if (hk.halt) { hk.halt = 0; hk.idleT = rnd(50, 130); } else if (!T0.focus || !T0.run || T0.left > 120 && T0.tx - hk.x < 40) { hk.halt = 1; hk.idleT = rnd(5, 9); } } if (on.star && lv.night > .5) hk.halt = 1; if (hk.halt) { pose = 'look'; face = [.55, -1]; }
+      else walk(dt, T0.focus && T0.run && !hk.halt && !Kit.still, T0.tx);
+      hk.idleT -= dt; if (hk.idleT < 0) { if (hk.halt) { hk.halt = 0; hk.idleT = rnd(50, 130); } else if (!T0.focus || !T0.run || T0.left > 120 && T0.tx - hk.x < 40) { hk.halt = 1; hk.idleT = rnd(5, 9); } } if (on.star && lv.night > .5) hk.halt = 1; if (HX.dress && hk.v < .1) { hk.halt = 0; face = [.5, 1]; } else if (hk.halt) { pose = 'look'; face = [.55, -1]; }
+      const got = Kit.stage(dt, hk, w, T0, hiker); if (got && got.pose) { pose = got.pose; face = got.face; } HX.find = got ? got.shot : false;
       embers(); if (prep >= 0) ({ pose, face } = ready(dt));
     }
     const z = w.T(hk.x) + hk.off * -4.9, dx = hk.x - prev[0], dz = z - prev[1], ds = Math.hypot(dx, dz), v = ds / Math.max(dt, .001), moving = v > .06;
     const yawT = face && !moving ? Math.atan2(face[0], face[1]) : moving ? Math.atan2(dx, dz) : hk.yaw; let q = yawT - hk.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); hk.yaw += q * ease(3.2, dt);
-    const seen = vis.t > 0 && vis.t < 40 ? visitor.g.position : Traffic.near && Traffic.near.p; gaze.copy(seen || _v.set(hk.x + 9 * Math.sin(hk.yaw + Math.sin(U.uT.value * .23) * .3), hiker.root.position.y, z + 9 * Math.cos(hk.yaw + Math.sin(U.uT.value * .23) * .3))); gaze.y += seen ? (vis.t > 0 ? .7 : 1.6) : pose === 'stars' ? 9 : 1.5; if (prep >= .5 && prep < 4.9) gaze.set(hk.x + .6 * Math.sin(hk.yaw), hiker.root.position.y, z + .6 * Math.cos(hk.yaw));
+    const seen = vis.t > 0 && vis.t < 40 ? visitor.g.position : Traffic.near && Traffic.near.p; gaze.copy(seen || _v.set(hk.x + 9 * Math.sin(hk.yaw + Math.sin(U.uT.value * .23) * .3), hiker.root.position.y, z + 9 * Math.cos(hk.yaw + Math.sin(U.uT.value * .23) * .3))); gaze.y += seen ? (vis.t > 0 ? .7 : 1.6) : pose === 'stars' ? 9 : 1.5; if (Kit.eye) gaze.copy(Kit.eye); if (prep >= .5 && prep < 4.9) gaze.set(hk.x + .6 * Math.sin(hk.yaw), hiker.root.position.y, z + .6 * Math.cos(hk.yaw));
     const jumped = Math.hypot(hk.x - hiker.root.position.x, z - hiker.root.position.z) > 2; hiker.root.position.set(hk.x, w.walk(hk.x, z), z); hiker.root.rotation.y = hk.yaw; if (jumped) hiker.reset();
     hiker.step(dt, { v, pose: moving ? 'stand' : pose, ground: w.walk, look: gaze, wave: Traffic.near && Traffic.near.greet, path: hk.off ? undefined : hk.x, wind: U.uWind.value, hold: prep >= 0 && prep < 7.4 ? '' : !act || act.st === 0 || act.st === 9 ? 'poles' : pose === 'stars' ? '' : pose === 'sip' || act.st === 2 ? 'cup' : '' });
     const fireOn = act && act.lit && act.st < 3 && !hut || lv.inside ? 1 : 0; lv.fire += (fireOn - lv.fire) * ease(fireOn ? .5 : 1.3, dt); flameU.uF.value = lv.inside ? 0 : lv.fire;
     const lampOn = lv.night > .62 && !lv.inside && (prep < 0 || prep > 7.2) && !(act && act.st > 0 && act.st < 9) ? 1 : 0; if (lampOn !== hk.lamp) { if (hk.lamp !== undefined) onCue('lamp'); hk.lamp = lampOn; } lv.lamp += (lampOn - lv.lamp) * ease(5, dt);
     const B = hiker.body; hiker.root.updateMatrixWorld(true); B.lens.getWorldPosition(U.uLp.value); B.bones.lamp.getWorldDirection(U.uLd.value); U.uLd.value.y -= .3; U.uLd.value.normalize(); U.uLi.value = lv.lamp * 2.6; B.lens.material.color.setRGB(.1 + 9 * lv.lamp, .1 + 7.6 * lv.lamp, .1 + 5 * lv.lamp);
-    const pl = .06 + .94 * Math.max(sm(.15, .6, lv.night), world.e.ice || T0.lit ? .55 : 0, lv.warm) * glowUp; B.lantern.material.color.setRGB(5.5 * pl, 2.7 * pl, .8 * pl); B.lantern.getWorldPosition(_v); U.uGl.value[NG - 1].set(_v.x, _v.y + .15, _v.z + .75, 1.15 * pl * (1 - .6 * lv.fire) * (1 + 1.2 * lv.warm + (prep > 6 ? 1.4 * glowUp : 0)));
+    const pl = .06 + .94 * Math.max(sm(.15, .6, lv.night), world.e.ice || T0.lit ? .55 : 0, lv.warm) * glowUp; const north = Kit.S.worn.glow; B.lantern.material.color.setRGB((north ? .9 : 5.5) * pl, (north ? 4.6 : 2.7) * pl, (north ? 2.9 : .8) * pl); U.uGc.value[NG - 1].set(north ? '#7fe6c4' : '#ffa24d'); Kit.swing(dt, hiker, v); B.lantern.getWorldPosition(_v); U.uGl.value[NG - 1].set(_v.x, _v.y + .15, _v.z + .75, (north ? mix(.38, .95, sm(.3, .9, lv.night)) : 1.15) * pl * (1 - .6 * lv.fire) * (1 + 1.2 * lv.warm + (prep > 6 ? 1.4 * glowUp : 0)));
     if ((U.uBase.value > .5 || lv.night > .5) && Math.random() < dt * 1.1) { const p = U.uLp.value, d = U.uLd.value; puff(p.x + d.x * .08, p.y - .1, p.z + d.z * .08, d.x * .22, .1, d.z * .22, 1.7, .07, .42, [1, 1, 1], .22); }
     U.uHx.value = act && hk.off > 0 ? act.x : hk.x;
   }
@@ -252,7 +253,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     U.uStar.value.x = cl(1 - ((on.star || 0) - 1.5) / 2.2); U.uStar.value.y = on.star > 1.5 && on.star < 3.7 ? Math.sin(U.uStar.value.x * Math.PI) * lv.night : 0;
     lv.sea = world.e.sea ? 1 - sm(world.S * .3, world.S * .8, hk.x) : 0; lv.stream = Math.max(1 - sm(3, 34, world.near('rivers', hk.x)), .72 * world.murmur(hk.x)); lv.lake = 1 - sm(4, 26, world.near('lakes', hk.x));
   }
-  const CARD = [-2.4, 6.2, 19.5, 2.2, 2.5, -9], look = new Vector3(), HX = { cast: [], ui: 1, side: 0 }; let camSnap = true;
+  const CARD = [-2.4, 6.2, 19.5, 2.2, 2.5, -9], look = new Vector3(), HX = { cast: [], ui: 1, side: 0, dress: false, find: false, away: false, film: false, bar: 0 }; let camSnap = true;
   function still(V) {
     const x = hk.x; far.set(x, world.Y(x), world.T(x)); cam.fov = cam.aspect < 1 ? 46 : FOV; cam.updateProjectionMatrix(); cam.position.set(far.x + V[0], far.y + V[1], far.z + V[2]); cam.position.y = Math.max(cam.position.y, world.h(cam.position.x, cam.position.z) + 2.4); look.set(far.x + V[3], far.y + V[4], far.z + V[5]); cam.rotation.order = 'XYZ'; cam.lookAt(look); cam.updateMatrixWorld(); PU.uAp.value = .015;
     _v.copy(hiker.root.position); _v.y += .95; PU.uFoc.value = -_v.applyMatrix4(cam.matrixWorldInverse).z; frame(0);
@@ -263,7 +264,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
   }
   function stepCam(dt) {
     if (shot !== null || Director.fixed) return still(shot !== null ? CARD : Director.fixed); if (camSnap) Director.cut(); camSnap = false; const a = hk.act, near = a && a.st > 0 && a.st < 3;
-    Object.assign(HX, { cam, world, hk, T0, v: hk.act ? 0 : hk.v, idle: T0.idle && prep < 0, cast: Traffic.cast(), sky: (on.aurora > 6 || on.star) && lv.night > .5, dy: near && a.kind !== 'hut' ? -.25 : 0, key: prep >= 0 && prep < 8 ? 'prep' : a && a.kind === 'hut' && (hk.off > .2 || a.st === 0) ? 'door' : near ? T0.brk && T0.last ? 'top' : a.kind === 'stars' || on.aurora || on.star ? 'stars' : 'camp' : T0.idle ? 'idle' : 'walk' });
+    Object.assign(HX, { cam, world, hk, T0, v: hk.act ? 0 : hk.v, idle: T0.idle && prep < 0, cast: Traffic.cast(), sky: (on.aurora > 6 || on.star) && lv.night > .5, dy: near && a.kind !== 'hut' ? -.25 : 0, key: prep >= 0 && prep < 8 ? 'prep' : HX.dress ? 'dress' : HX.find && !a ? 'find' : a && a.kind === 'hut' && (hk.off > .2 || a.st === 0) ? 'door' : near ? T0.brk && T0.last ? 'top' : a.kind === 'stars' || on.aurora || on.star ? 'stars' : 'camp' : T0.idle ? 'idle' : 'walk' });
     const r = Director.step(dt, HX); PU.uFoc.value = r.foc; PU.uAp.value = r.ap; frame(Director.yaw);
   }
   function guess() {
@@ -271,13 +272,13 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     return /NVIDIA|GeForce|RTX|GTX|Quadro|Radeon (RX|Pro|VII)|Arc\(TM\) [AB]\d|Apple M\d+ (Pro|Max|Ultra)/i.test(n) ? 'high' : /SwiftShader|llvmpipe|Basic Render|Intel.*HD/i.test(n) ? 'low' : 'medium';
   }
   function quality(name) {
-    Q.tier = name in TIERS ? name : guess(); Object.assign(Q, TIERS[Q.tier]); scale = 1; top = Q.tier === 'high' ? 1.6 : 1; meter.reset();
+    want = name; Q.tier = name in TIERS ? name : guess(); Object.assign(Q, FILM.none, TIERS[Q.tier], film ? FILM[LEVEL[Math.min(2, LEVEL.indexOf(Q.tier) + less)]] : {}, { film }); scale = 1; top = Q.tier === 'high' ? 1.6 : 1; meter.reset();
     sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(Q.shadow, Q.shadow); resize();
   }
   function resize() {
     cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
     const r = R3.domElement.getBoundingClientRect(), d = devicePixelRatio || 1;
-    Post.resize(r.width, r.height, Math.min(d, Math.sqrt(Q.px * 1e6 / (r.width * r.height)) * scale), cam, Math.min(d, 2));
+    Post.resize(r.width, r.height, Math.min(d * Q.ss, Math.sqrt(Q.px * 1e6 / (r.width * r.height)) * scale), cam, Math.min(d, 2));
   }
   const meter = {
     gl: null, ext: null, q: null, ms: 0, n: 0,
@@ -286,20 +287,20 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     add(ms) { if (this.n++ > 40) this.ms += (ms - (this.ms || ms)) * .06 + (this.ms ? 0 : ms); },
     read(gap) { const { gl, ext, q } = this; if (!ext) return this.add(gap - 4); if (!q || !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return; if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) this.add(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); this.q = null; },
   };
-  let top = 1;
+  let top = 1, film = false, less = 0, want = 'auto'; const LEVEL = ['high', 'medium', 'low'];
   function adapt(gap) {
     if (gap > 400) return; meter.read(gap); const m = meter.ms, k = m > 16.8 ? Math.max(.6, Math.min(.92, Math.sqrt(13.5 / m))) : meter.ext && m && m < 9.5 && meter.n > 420 ? Math.min(1.25, Math.sqrt(12.5 / m)) : 1;
-    if (meter.n < 90 || k === 1) return; const to = cl(scale * k, .42, top); if (Math.abs(to / scale - 1) > .03) { scale = to; resize(); } meter.reset();
+    if (meter.n < 90 || k === 1) return; const to = cl(scale * k, .42, top); if (film && to < .52 && LEVEL.indexOf(Q.tier) + less < 2) { less++; quality(want); } else if (Math.abs(to / scale - 1) > .03) { scale = to; resize(); } meter.reset();
   }
-  const draw = () => { Glass.step(cam); if (lv.inside) Room.draw(cam); else Post.draw(scene, fx, cam); Glass.draw(R3); };
+  const draw = () => { Glass.step(cam); if (lv.inside) Room.draw(cam); else Post.draw(scene, fx, cam, sun); Glass.draw(R3); };
   function photo(h) {
-    const keep = [cam.position.clone(), cam.quaternion.clone(), PU.uShade.value.clone(), fade, cam.fov, PU.uAp.value, camSnap, PU.uFoc.value]; shot = h; P0.first = true; light(0); stepCam(1 / 60); world.update(hk.x, cam.position, Director.yaw); PU.uShade.value.set(0, 0, 0); PU.uFade.value = 0; Post.draw(scene, fx, cam);
+    const keep = [cam.position.clone(), cam.quaternion.clone(), PU.uShade.value.clone(), fade, cam.fov, PU.uAp.value, camSnap, PU.uFoc.value]; shot = h; P0.first = true; light(0); stepCam(1 / 60); world.update(hk.x, cam.position, Director.yaw); PU.uShade.value.set(0, 0, 0); PU.uFade.value = 0; const look = [PU.uFilm.value, PU.uBar.value]; PU.uFilm.value = PU.uBar.value = PU.uOld.value = 0; if (Q.mir) Post.draw(scene, fx, cam, sun); Post.draw(scene, fx, cam, sun); [PU.uFilm.value, PU.uBar.value] = look;
     const src = R3.domElement, c = document.createElement('canvas'), k = Math.min(src.width / 3, src.height / 2), w = k * 3, hh = k * 2; c.width = 900; c.height = 600; c.getContext('2d').drawImage(src, (src.width - w) / 2, (src.height - hh) / 2, w, hh, 0, 0, 900, 600);
     shot = null; P0.first = true; cam.position.copy(keep[0]); cam.rotation.order = 'YXZ'; cam.quaternion.copy(keep[1]); cam.fov = keep[4]; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); Post.lens(cam); PU.uAp.value = keep[5]; PU.uShade.value.copy(keep[2]); PU.uFade.value = fade; camSnap = keep[6]; PU.uFoc.value = keep[7]; light(0); draw(); return c;
   }
   let sky, last = 0, acc = 0, seg = null, held = false;
   const reveal = () => { if (held) { held = false; fadeTo = 0; } };
-  function place() { hold = 0; Traffic.clear(); if (lv.inside) Room.leave(); lv.inside = 0; hk.x = T0.tx; hk.v = 0; hk.ov = 0; hk.off = 0; hk.act = null; hk.halt = 0; lv.fire = 0; camSnap = true; settle(); if (Dog.on) Dog.home(hk); }
+  function place() { hold = 0; Kit.clear(); Traffic.clear(); if (lv.inside) Room.leave(); lv.inside = 0; hk.x = T0.tx; hk.v = 0; hk.ov = 0; hk.off = 0; hk.act = null; hk.halt = 0; lv.fire = 0; camSnap = true; settle(); if (Dog.on) Dog.home(hk); }
   function set(s) {
     const e = REGIONS[s.r], same = world && world.e.id === e.id; seg = s; if (world) world.dispose(); if (!same || !hiker) { if (hiker) { hiker.cone.geometry.dispose(); hiker.cone.material.dispose(); hiker.dispose(); } if (visitor) { scene.remove(visitor.g); visitor.g.traverse(m => m.geometry?.dispose()); } hiker = makeHiker(e); Dog.prepare(1e9); visitor = makeVisitor(e); scene.add(hiker.root, visitor.g); }
     world = World(e, s.L, s.need, s.x); scene.add(world.group); PU.uTint.value.set(e.deep); Traffic.world(world); if (e.fall) { fields.leaf.u.uFa.value.set(e.fall[0]); fields.leaf.u.uFb.value.set(e.fall[1]); } else { fields.leaf.u.uFa.value.set('#8fa04a'); fields.leaf.u.uFb.value.set('#c9b25a'); }
@@ -314,6 +315,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     if (pendingJump && !fadeTo && T0.seg === seg && Math.abs(T0.tx - hk.x) < 3 + STARS && hk.off > 0 === T0.brk && !lv.inside === !(T0.brk && T0.kind === 'hut' && T0.left > 25)) pendingJump = false;
     if (pendingJump) { fadeTo = 1; brisk = true; if (fade > .97) { pendingJump = false; veil = ''; P0.first = true; delete on.night; if (T0.seg !== seg) { set(T0.seg).then(reveal, reveal); setTimeout(reveal, 6000); fade = fadeTo = 1; held = true; } else { place(); if (!held) fadeTo = 0; } } }
     else if (veil) { fadeTo = 1; brisk = true; if (fade > .97) { veil === 'in' ? enter() : leave(); veil = ''; fadeTo = 0; } }
+    PU.uFilm.value += ((film ? 1 : 0) - PU.uFilm.value) * ease(2.2, dt); PU.uMx.value = .0155 + .0045 * PU.uFilm.value; HX.film = film; HX.bar = PU.uBar.value = Math.max(0, PU.uBar.value + ((film && HX.away ? api.bar() : -.004) - PU.uBar.value) * ease(1.9, dt));
     fade += (fadeTo - fade) * ease(fadeTo ? 12 : brisk ? 3.4 : 1.6, dt); PU.uFade.value = fade;
     schedule(dt * ts); light(dt); stepWeather(dt); stepHiker(dt); doors(dt); if (lv.inside) { hiker.root.visible = false; Room.step(dt, T0, lv, on, cam); return dt; } hiker.root.visible = true; Room.prepare(world.e, 2.5); if (Dog.on) Dog.follow(dt, hk, world, lv, T0, vis.t > 0 ? visitor.g.position : null); stepAnimals(dt); stepCam(dt); Traffic.step(dt, hk, T0, lv); world.update(hk.x, cam.position, Director.yaw); stepLights(dt); stepPuffs(dt); return dt;
   }
@@ -326,12 +328,13 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
       Traffic.init({ scene, cam, say: t => onSay(t), snd: (n, p) => onTrail(n, p) }); fire = makeFire(); fire.visible = false; birdMesh = makeBirds(); scene.add(fire, birdMesh, makeCovey()); quality(level); addEventListener('resize', resize);
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
     },
+    dress() { if (hiker) { hiker.body.dress(Kit.hero(world.e)); Kit.wear(hiker); } },
     set, photo, get prep() { return prep; }, ritual(on) { prep = on ? 0 : -1; if (on) { glowUp = 0; hk.halt = 0; } else glowUp = Math.max(glowUp, .6); },
     jump() { pendingJump = true; }, sim, on_(o) { onSay = o.say || onSay; onStep = o.step || onStep; onCue = o.cue || onCue; onTrail = o.trail || onTrail; },
     frame(now, full) {
       full = full || Q.still > 30; if (now - acc < (full ? 13 : 29)) return false; const gap = now - acc; acc = now; const dt = sim(now); if (!dt) return false;
       meter.around(draw); api._f = mix(api._f || 30, 1000 / gap, .05); if (full) adapt(gap); return true;
-    }, quality, get scale() { return scale; }, get ms() { return meter.ms; },
+    }, quality, bar() { const a = cam.aspect; return a < 1 ? .07 : cl((1 - a / 2.39) / 2, 0, .135); }, get film() { return film; }, set film(on) { if (film === !!on) return; film = !!on; less = 0; quality(want); if (world) Post.warm(scene, fx, cam); }, get scale() { return scale; }, get ms() { return meter.ms; },
   };
   return api;
 })();

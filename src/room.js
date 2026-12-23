@@ -109,7 +109,7 @@ c+=vec3(1.,.5,.18)*.035*(1.+exp(-dot(vUv-vec2(.75,.35),vUv-vec2(.75,.35))*9.)*2.
   }
   const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const breadParts = () => { const g = rbox(.105, .115, .026, 4); return [[g, '#ffffff', [0, .955, 0]], [rbox(.092, .1, .029, 4), '#ffffff', [0, .955, 0]]]; };
-  const wear = e => ({ detail: 'hero', jacket: { winter: '#d8cfbb', coast: '#5d7f8c', autumn: '#c9b48c' }[e.id], jacketKind: 'fleece', hatKind: 'none', pants: '#4d5560', ...pick(e), lamp: false, lantern: false, pack: null, gloves: null, scarf: null }), pick = e => { const { jacket, jacketKind, hat, hatKind, pack, scarf, gloves, ...o } = e.look || {}; return o; };
+  const wear = e => ({ detail: 'hero', jacket: { winter: '#d8cfbb', coast: '#5d7f8c', autumn: '#c9b48c' }[e.id], jacketKind: 'fleece', hatKind: 'none', pants: '#4d5560', ...pick(e), lamp: false, lantern: false, pack: null, gloves: null, scarf: null }), pick = () => Kit.body();
   function dress(e) { furnish(e); const k = e.id; if (look === k) return; if (man) man.dispose(); look = k; man = Motion.make(Body.make(wear(e)), { cup: true, pot: true, fork: true }); man.root.position.set(MAN[0], 0, MAN[1]); man.root.rotation.y = YAW; parts.bread[1].removeFromParent(); man.held.fork.add(parts.bread[1]); scene.add(man.root); if (season) { holder.remove(season); season.geometry.dispose(); } season = new THREE.Mesh(build(gear(e)), skin('WOOL')); season.castShadow = false; season.receiveShadow = true; holder.add(season); }
 
   const PLAN = { tea: [['warm', 3.5], ['pour', 7.4], ['take', 1.1], ['cup', 230], ['put', 1.1], ['warm', 14]], toast: [['toast', 74], ['stow', 1.5], ['warm', 3], ['pour', 7.4], ['take', 1.1], ['cup', 230], ['put', 1.1], ['warm', 14]] };
@@ -126,6 +126,7 @@ c+=vec3(1.,.5,.18)*.035*(1.+exp(-dot(vUv-vec2(.75,.35),vUv-vec2(.75,.35))*9.)*2.
       init(); dress(e); E = e; since = 0; PU.uTint.value.set(api.deep); held = stowed = false; brown = .05; steps = PLAN[T0.round % 2 ? 'tea' : 'toast']; if (T0.left < 150) steps = PLAN.tea; at = -1; next(); parts.fork.visible = false; api.busy = true; snap = true;
       S.pose = 'warm'; S.hold = ''; man.reset(); if (Dog.on) Dog.settle(scene, DOG, FIRE); scene.add(Scene.puffs); fx.add(Scene.puffs);
     },
+    redress() { if (man && Scene.world) man.body.dress(wear({ id: look })); },
     hang(c) { const m = parts.art, t = tex(c); if (hung) hung.dispose(); hung = t; if (m) { m.material.map = t; m.material.needsUpdate = true; } },
     leave() { api.busy = false; PU.uTint.value.set(Scene.world.e.deep); Scene.fx.add(Scene.puffs); Scene.clearPuffs(); if (Dog.on) Dog.out(); },
     step(dt, T0, lv, on, cam) {
@@ -144,7 +145,7 @@ c+=vec3(1.,.5,.18)*.035*(1.+exp(-dot(vUv-vec2(.75,.35),vUv-vec2(.75,.35))*9.)*2.
       eye.set(now[0] + s * (.2 * Math.sin(t * .13) + .09 * Math.sin(t * .29 + 1)), now[1] + s * (.055 * Math.sin(t * .17 + 2) + .025 * Math.sin(t * .37)), now[2] + s * .14 * Math.sin(t * .09 + .6)); aim.set(now[3] + s * .07 * Math.sin(t * .11 + 2), now[4] + s * .035 * Math.sin(t * .19 + 1), now[5]); cam.fov = nar ? 40 : now[6]; cam.updateProjectionMatrix(); Post.lens(cam); cam.position.copy(eye); cam.lookAt(aim); if (s) cam.rotateZ(.006 * Math.sin(t * .15)); cam.updateMatrixWorld(); _v.set(MAN[0], .9, MAN[1]).applyMatrix4(cam.matrixWorldInverse); PU.uFoc.value = -_v.z; PU.uC.value.set(.5, .5); snap = false;
     },
     draw(cam) {
-      const K = ['uFog', 'uMist', 'uSnow', 'uWet', 'uBase', 'uLit', 'uLi'], old = K.map(k => U[k].value); keep.a = U.uAmb.value.clone(); keep.s = U.uSunC.value.clone(); keep.gl = U.uGl.value; keep.gc = U.uGc.value; keep.e = PU.uExp.value; keep.ap = PU.uAp.value; keep.mx = PU.uMx.value;
+      const K = ['uPen', 'uMir', 'uFog', 'uMist', 'uSnow', 'uWet', 'uBase', 'uLit', 'uLi'], old = K.map(k => U[k].value); keep.a = U.uAmb.value.clone(); keep.s = U.uSunC.value.clone(); keep.gl = U.uGl.value; keep.gc = U.uGc.value; keep.e = PU.uExp.value; keep.ap = PU.uAp.value; keep.mx = PU.uMx.value;
       K.forEach(k => { U[k].value = 0; }); U.uSunC.value.setRGB(.34, .17, .07); U.uAmb.value.setRGB(.15, .13, .13); U.uGl.value = GL; U.uGc.value = GC; PU.uExp.value = .95; PU.uAp.value = .0062; PU.uMx.value = .009; win.copy(keep.a);
       Post.draw(scene, fx, cam); K.forEach((k, i) => { U[k].value = old[i]; }); U.uAmb.value.copy(keep.a); U.uSunC.value.copy(keep.s); U.uGl.value = keep.gl; U.uGc.value = keep.gc; PU.uExp.value = keep.e; PU.uAp.value = keep.ap; PU.uMx.value = keep.mx;
     },

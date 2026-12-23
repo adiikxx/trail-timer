@@ -1,6 +1,31 @@
 # Changelog
 
-All four versions were made on 23 December 2026. The newest one comes first.
+All five versions were made on 23 December 2026. The newest one comes first.
+
+## 5.0.0
+
+**Your hiker**
+
+- A new Hiker panel lets you choose female or male, the skin tone and one of five hair colours. The hiker turns to you while it is open.
+- Every region hides one small thing: a blue wool scarf, a gull feather, a copper bell, a cherry sprig, an enamel mug, a neckerchief for the dog, a hazel walking stick, a felt hat and a northern lantern.
+- The dog runs ahead and shows where it is, and the hiker picks it up. You can wear it or take it off at any time.
+
+**Cinematic mode**
+
+- The button with the clapperboard, or the key C, turns it on.
+- It has a wide picture with black bars, its own film shots with soft cuts, and film colours.
+- Water and puddles mirror the landscape, light beams fall between the trees, and shadows get softer with distance.
+- It lowers its quality in two steps when the computer gets slow.
+
+**The clock**
+
+- The calm view shows only the minutes. The seconds appear when less than a minute is left.
+- The menu view has a new, bold poster font.
+
+**Fixes**
+
+- The dog walks around the hiker and no longer through them.
+- The dog's neckerchief follows its neck, so the fur no longer comes through.
 
 ## 4.0.0
 
