@@ -8,7 +8,7 @@ It runs in the browser on Windows and Mac, works offline, and needs no account a
 
 ## Start walking
 
-1. Download [`releases/version-5/trail-timer.html`](releases/version-5/trail-timer.html). On that page, use the download button at the top right of the file.
+1. Download [`trail-timer.html`](../../releases/latest/download/trail-timer.html), the newest version.
 2. Open it with a double click in a current version of Chrome, Edge, Safari or Firefox.
 3. Write down what the hike is for, and press Start.
 
