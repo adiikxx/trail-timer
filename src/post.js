@@ -53,8 +53,9 @@ gl_FragColor=vec4(mix(c,uDeep,shade(vUv))+n*.004,1.);}`);
     const mk = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
     rt = { s: mk(W, H, { depthBuffer: true, samples: 4, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }), h: mk(W / 2, H / 2), b: mk(W / 2, H / 2), f: mk(W, H), l: [4, 8, 16, 32, 64].map(k => mk(W / k, H / k)), a: Q.ao ? [0, 1].map(() => mk(W / 2, H / 2)) : [], r: Q.rays ? [0, 1].map(() => mk(W / 4, H / 4)) : [] };
     if (mBokeh.taps !== Q.taps) { mBokeh.fragmentShader = mBokeh.fragmentShader.replace(/TAPS \d+/, 'TAPS ' + (mBokeh.taps = Q.taps)); mBokeh.needsUpdate = true; }
-    PU.uAsp.value = W / H; PU.uRes.value.set(W, H); PU.uTan.value = Math.tan(cam.fov * Math.PI / 360); PU.uPxH.value = H / 2 / PU.uTan.value;
+    PU.uAsp.value = W / H; PU.uRes.value.set(W, H); lens(cam);
   }
+  const lens = cam => { PU.uTan.value = Math.tan(cam.fov * Math.PI / 360); PU.uPxH.value = H / 2 / PU.uTan.value; };
   const away = new Vector3();
   function rays(cam) {
     PU.tR.value = one; PU.uRay.value.setScalar(0); if (!rt.r.length) return; away.copy(cam.position).addScaledVector(U.uSun.value, 400).applyMatrix4(cam.matrixWorldInverse); if (away.z > -20) return;
@@ -75,5 +76,5 @@ gl_FragColor=vec4(mix(c,uDeep,shade(vUv))+n*.004,1.);}`);
     const passes = new THREE.Scene(), out = new THREE.Scene(), job = (s, c) => new Promise(done => { const all = R3.compile(s, c), poll = () => { all.forEach(m => { const p = R3.properties.get(m).currentProgram; if (!p || p.isReady()) all.delete(m); }); all.size ? setTimeout(poll, 10) : done(); }; setTimeout(poll, 10); }), add = (s, m) => s.add(new THREE.Mesh(fsq.geometry, m)); [mAo, mAoBlur, mSky, mRay, mHalf, mBokeh, mMix, mDown, mUp].forEach(m => add(passes, m)); add(out, mOut);
     R3.setRenderTarget(rt.s); const all = [job(scene, cam), job(fx, cam), job(passes, fsCam)]; R3.setRenderTarget(null); return Promise.all([...all, job(out, fsCam)]);
   }
-  return { init(r) { R3 = r; }, resize, draw, warm };
+  return { init(r) { R3 = r; }, resize, lens, draw, warm };
 })();

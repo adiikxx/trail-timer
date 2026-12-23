@@ -188,5 +188,17 @@ const PATCH = {
     for (let i = 0; i < 17; i++) { const [c, q] = turn(r() * 6.28), a = Math.sqrt(r()) * .5; pen({ t: 1, bend: .42, thin: .55, snow: .2 }); if (r() < .3) pen({ c: '#ffdba0' }); blade(c * a, 0, q * a, .34 + .3 * r(), .12 + .24 * r(), r() * 6.28, .013 + .008 * r(), 3, .45, 1.2); }
     for (let i = 0; i < 6; i++) { const [c, q] = turn(r() * 6.28), a = Math.sqrt(r()) * .45, to = r() * 6.28; pen({ t: 1, bend: .42, thin: .6 }); const [x, y, z] = blade(c * a, 0, q * a, .52 + .3 * r(), .1 + .18 * r(), to, .006, 2, .6, 1.25); pen({ c: '#fff0c4', thin: .8 }); for (const e of [0, 1.57]) leaf(x, y - .04, z, Math.cos(to) * .5, .9, Math.sin(to) * .5, .13 + .05 * r(), .016, Math.cos(e) * .4, 1, Math.sin(e) * .4, 1.2, 1.7); }
   },
+  wheat: ({ r, pen, blade, leaf, stem }) => {
+    for (let i = 0; i < 15; i++) {
+      const [c, q] = turn(r() * 6.28), a = Math.sqrt(r()) * .46, to = (r() - .5) * 2.2, x0 = c * a, z0 = q * a, h = .7 + .16 * r(), k = .86 + .3 * r(); pen({ c: '#cfd29a', bend: .5, thin: .5, snow: .2 }); const [x, y, z] = blade(x0, 0, z0, h, .05 + .1 * r(), to, .0052, 2, .34, 1.1 * k, r() * 3);
+      if (i % 2) { const t = r() * 6.28; leaf(x0, h * (.35 + .3 * r()), z0, Math.cos(t), .5, Math.sin(t), .2 + .1 * r(), .009, 0, 1, 0, .55, 1.05); }
+      pen({ c: '#ffe9b4', thin: .85 }); const u = .3 + .6 * r(), dx = Math.cos(to) * u, dz = Math.sin(to) * u, L = .085 + .035 * r(), p = t => [x + dx * L * t, y + L * t * (1 - .35 * u * t), z + dz * L * t]; stem([p(-.08), p(.35), p(.75), p(1.05)], .0085, .0085, .82 * k, 1.2 * k, 3); leaf(...p(0), dx, 1, dz, L * 1.25, .013, Math.cos(to + 1.5), .4, Math.sin(to + 1.5), .95 * k, 1.35 * k);
+      for (let j = 0; j < 3; j++) { const e = (r() - .5) * .6, g = (r() - .5) * .6; leaf(...p(.55 + .25 * j), dx + e, 1.1, dz + g, .085, .0021, 0, 1, .3, 1.1, 1.5); }
+    }
+  },
+  wheatLo: ({ r, pen, blade, leaf }) => {
+    for (let i = 0; i < 15; i++) { const [c, q] = turn(r() * 6.28), a = Math.sqrt(r()) * .62, to = (r() - .5) * 2.2, k = .86 + .3 * r(); pen({ c: '#cfd29a', bend: .5, thin: .5, snow: .2 }); const [x, y, z] = blade(c * a, 0, q * a, .7 + .16 * r(), .05 + .1 * r(), to, .012, 1, .36, 1.05 * k, r() * 3); pen({ c: '#ffe9b4', thin: .85 }); const u = .3 + .5 * r(); for (const e of [0, 1.57]) leaf(x, y - .02, z, Math.cos(to) * u, 1, Math.sin(to) * u, .15, .02, Math.cos(e) * .5, .7, Math.sin(e) * .5, .85 * k, 1.35 * k); }
+  },
+  stubble: ({ r, pen, blade }) => { for (let i = 0; i < 26; i++) { const [c, q] = turn(r() * 6.28), a = Math.sqrt(r()) * .55; pen({ c: '#f3e2ae', bend: .1, thin: .3, snow: .3 }); blade(c * a, 0, q * a, .08 + .07 * r(), .01 + .03 * r(), r() * 6.28, .007, 1, .5, 1.15, r() * 3); } },
   far: ({ r, pen, blade }) => { for (let i = 0; i < 24; i++) { const [c, q] = turn(r() * 6.28), a = Math.sqrt(r()) * 1.15; pen({ t: 1, bend: .42, thin: .5, snow: .25 }); blade(c * a, 0, q * a, .22 + .26 * r(), .04 + .16 * r(), r() * 6.28, .034 + .022 * r(), 1, .55, 1.1 + .2 * r()); } },
 };

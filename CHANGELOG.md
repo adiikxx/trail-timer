@@ -1,6 +1,39 @@
 # Changelog
 
-All three versions were made on 23 December 2026. The newest one comes first.
+All four versions were made on 23 December 2026. The newest one comes first.
+
+## 4.0.0
+
+**The camera**
+
+- The camera is always in motion. It sways, changes its pace, looks ahead or back, and goes low through the fields.
+- It turns to people who come towards you and to people who catch up with you.
+- It keeps moving at the campfire and in the rooms, and goes closer to the ground when the hiker rests.
+- A switch under Session keeps the camera still.
+
+**The landscape**
+
+- Wheat fields with poppies, hay bales and scarecrows. Small birds fly up when you come close.
+- Streams run along the trail and pass under it through a small stone bridge.
+- Puddles fill in the rain and dry slowly afterwards. Rain draws rings on all water, and steps splash.
+- The campfire has real flames, glowing logs and sparks.
+
+**Houses**
+
+- Every region has its own houses, such as a fisher house, a half-timbered house, a stone croft, an adobe house and a glass dome.
+- Every region has its own room for the break, with its own walls, floor, fabrics and small objects.
+- There are windmills with turning sails, a lighthouse with a beam at night, and mountain chapels.
+
+**People**
+
+- You catch up with slower walkers. Some join you for a while, and some stay behind.
+- More people come towards you.
+- Companions keep more distance when you leave the trail for a rest.
+
+**Fixes**
+
+- Horses and carriages can no longer flash up for one frame at a wrong place.
+- The hiker stays above the buttons in very low windows.
 
 ## 3.0.0
 

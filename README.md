@@ -4,11 +4,11 @@ A Pomodoro focus timer you can sink into. While you work, a small hiker walks a 
 
 It runs in the browser on Windows and Mac, works offline, and needs no account and no installation.
 
-![The hiker and the dog walking through Blossom Vale](docs/pictures/v3-walk.jpg)
+![The hiker and the dog walking through a wheat field](docs/pictures/v4-walk.jpg)
 
 ## Start walking
 
-1. Download [`releases/version-3/trail-timer.html`](releases/version-3/trail-timer.html). On that page, use the download button at the top right of the file.
+1. Download [`releases/version-4/trail-timer.html`](releases/version-4/trail-timer.html). On that page, use the download button at the top right of the file.
 2. Open it with a double click in a current version of Chrome, Edge, Safari or Firefox.
 3. Write down what the hike is for, and press Start.
 
@@ -18,15 +18,18 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 
 - **Focus and breaks.** 50 minutes of focus, 10 minutes of break and 3 rounds by default. All three can be changed under Session.
 - **One long journey.** Nine regions, from a snowy valley and a sea coast to cherry orchards, red rock and the northern lights. You continue where you stopped last time.
-- **Real breaks.** The hiker rests in a mountain hut with a fire, tea and the dog. A soft light helps you breathe slowly.
+- **Real breaks.** The hiker rests in a house with a fire, tea and the dog. Every region has its own house and its own room. A soft light helps you breathe slowly.
 - **A goal for every hike.** You name it before you set off, and it stays with you on the way.
 - **A trail journal.** Every finished focus round becomes a postcard of the place you reached.
-- **Life along the way.** Other hikers, groups, riders, carriages and sleighs pass by, and weather and daylight change.
+- **Life along the way.** Other hikers, groups, riders, carriages and sleighs pass by or walk with you for a while. The trail runs past wheat fields, streams, windmills and a lighthouse, and weather and daylight change.
+- **A living camera.** It sways, looks around, dives into the fields and turns to the people you meet. A switch under Session keeps it still.
 - **Sound.** Steps, wind, water, birds and the fire are made live in the browser. There are no audio files. A mixer sets how loud each part is.
 - **A calm screen.** The controls fade away while you work.
 - **Your real sky, if you like.** A switch under Session matches the light in the scene to the time of day where you are.
 
-![A break in the hut](docs/pictures/v3-hut.jpg)
+| Arriving in Blossom Vale | A break on Fjord Road | A rest by the campfire |
+| --- | --- | --- |
+| ![A half-timbered house at night](docs/pictures/v4-hut.jpg) | ![A painted wooden room with a fire](docs/pictures/v4-room.jpg) | ![The hiker and the dog at the campfire](docs/pictures/v4-fire.jpg) |
 
 ## Controls
 
@@ -55,15 +58,16 @@ Every version is kept as a ready file and as source code.
 
 | Version | Ready file | Source code | What changed |
 | --- | --- | --- | --- |
+| 4 | [trail-timer.html](releases/version-4/trail-timer.html) | tag `v4.0.0` | The living camera, fields and streams, houses and rooms for every region |
 | 3 | [trail-timer.html](releases/version-3/trail-timer.html) | tag `v3.0.0` | The journey, hut breaks, goals, the journal and the dog |
 | 2 | [trail-timer.html](releases/version-2/trail-timer.html) | tag `v2.0.0` | Glass controls, a realistic hiker, company on the trail |
 | 1 | [trail-timer.html](releases/version-1/trail-timer.html) | tag `v1.0.0` | The first walk, with three trails |
 
 The [changelog](CHANGELOG.md) has the details, and the commit of each version shows every changed line.
 
-| Version 1 | Version 2 | Version 3 |
-| --- | --- | --- |
-| ![Version 1](docs/pictures/v1-walk.jpg) | ![Version 2](docs/pictures/v2-walk.jpg) | ![Version 3](docs/pictures/v3-start.jpg) |
+| Version 1 | Version 2 | Version 3 | Version 4 |
+| --- | --- | --- | --- |
+| ![Version 1](docs/pictures/v1-walk.jpg) | ![Version 2](docs/pictures/v2-walk.jpg) | ![Version 3](docs/pictures/v3-start.jpg) | ![Version 4](docs/pictures/v4-walk.jpg) |
 
 ## Work on the code
 
@@ -87,8 +91,9 @@ This writes `trail-timer.html` and an `online` folder next to `src`. The online 
 | --- | --- |
 | `app.js`, `index.html` | Controls, panels, saving |
 | `timer.js`, `journey.js`, `journal.js` | Focus rounds, the way through the regions, postcards |
-| `world.js`, `regions.js`, `flora.js` | Landscape, regions, plants |
-| `scene.js`, `room.js`, `post.js`, `materials.js` | Weather, events, the hut, lens and light |
+| `world.js`, `regions.js`, `flora.js`, `houses.js` | Landscape, regions, plants, houses |
+| `scene.js`, `room.js`, `decor.js`, `post.js`, `materials.js` | Weather, events, the rooms, lens and light |
+| `director.js` | The camera |
 | `body.js`, `rig.js`, `motion.js`, `sculpt.js` | The hiker and how they move |
 | `traffic.js`, `horse.js`, `vehicles.js`, `dog.js` | Everyone else on the trail |
 | `glass.js`, `sound.js`, `sun.js` | Glass controls, sound, the real sky |

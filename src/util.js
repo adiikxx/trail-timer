@@ -35,10 +35,10 @@ function geo(P, N, C, idx) {
   f('position', P); if (C) f('color', C); if (idx) g.setIndex(idx); N ? f('normal', N) : g.computeVertexNormals(); return g;
 }
 const cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), sph = (r, n = 14) => new THREE.SphereGeometry(r, n, Math.ceil(n * .7)), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 12), tor = (R, r) => new THREE.TorusGeometry(R, r, 8, 18);
-function rbox(w, h, d, k = 5) {
-  const g = new THREE.BoxGeometry(2, 2, 2, 5, 5, 5), a = g.attributes.position;
+function rbox(w, h, d, k = 5, n = 5) {
+  const g = new THREE.BoxGeometry(2, 2, 2, n, n, n), a = g.attributes.position;
   for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), l = Math.pow(Math.abs(x) ** k + Math.abs(y) ** k + Math.abs(z) ** k, 1 / k); a.setXYZ(i, x / l * w / 2, y / l * h / 2, z / l * d / 2); }
-  const n = g.attributes.normal; for (let i = 0; i < a.count; i++) { const x = a.getX(i) * 2 / w, y = a.getY(i) * 2 / h, z = a.getZ(i) * 2 / d, e = k - 1; _v.set(Math.sign(x) * Math.abs(x) ** e / w, Math.sign(y) * Math.abs(y) ** e / h, Math.sign(z) * Math.abs(z) ** e / d).normalize(); n.setXYZ(i, _v.x, _v.y, _v.z); }
+  const nn = g.attributes.normal; for (let i = 0; i < a.count; i++) { const x = a.getX(i) * 2 / w, y = a.getY(i) * 2 / h, z = a.getZ(i) * 2 / d, e = k - 1; _v.set(Math.sign(x) * Math.abs(x) ** e / w, Math.sign(y) * Math.abs(y) ** e / h, Math.sign(z) * Math.abs(z) ** e / d).normalize(); nn.setXYZ(i, _v.x, _v.y, _v.z); }
   return g;
 }
 const shade = (hex, k) => '#' + _c.set(hex).multiplyScalar(k).getHexString();

@@ -10,7 +10,7 @@
   if (saved.cfg) for (const k in LIM) Timer.cfg[k] = num(saved.cfg[k], LIM[k], Timer.cfg[k]);
   if (saved.gfx in TIERS) gfx = saved.gfx;
   if (saved.way) Journey.load(saved.way); else if (saved.env >= 0 && saved.env < 3) Journey.S.r = saved.env | 0;
-  goal = typeof saved.goal === 'string' ? saved.goal.slice(0, 80) : ''; lastGoal = typeof saved.lastGoal === 'string' ? saved.lastGoal.slice(0, 80) : ''; sky = saved.sky === true;
+  goal = typeof saved.goal === 'string' ? saved.goal.slice(0, 80) : ''; lastGoal = typeof saved.lastGoal === 'string' ? saved.lastGoal.slice(0, 80) : ''; sky = saved.sky === true; Director.live = saved.live !== false;
   { const v = saved.vol || {}, old = Number.isFinite(v.nature) ? cl(v.nature) : null; for (const k in Snd.vol) if (Number.isFinite(v[k])) Snd.vol[k] = cl(v[k]); else if (old !== null && ['rain', 'wind', 'fire', 'water', 'steps', 'life'].includes(k)) Snd.vol[k] = old; for (const k in Snd.keep) Snd.keep[k] = !!(saved.keep && saved.keep[k]); }
   const sane = p => Array.isArray(p) && p.length && p.every((s, i) => s && REGIONS[s.r] && ['x', 'L', 'need', 'n', 'k'].every(k => Number.isFinite(s[k])) && s.L > 0 && s.need > 0 && s.n > 0 && s.k === (i ? p[i - 1].k + p[i - 1].n : 0));
   if (saved.run && ['focus', 'break'].includes(saved.run.phase)) {
@@ -18,7 +18,7 @@
     if (Timer.end && Timer.end <= now()) { Timer.end = 0; Timer.rest = 0; Timer.next(now()); }
     if (Timer.end > now() + Timer.dur()) Timer.end = now() + Timer.dur();
   }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ cfg: Timer.cfg, gfx, sky, goal, lastGoal, vol: Snd.vol, keep: Snd.keep, way: Journey.S, run: { phase: Timer.phase, round: Timer.round, end: Timer.end, rest: Timer.rest, plan, spent } })); } catch (e) { } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ cfg: Timer.cfg, gfx, sky, live: Director.live, goal, lastGoal, vol: Snd.vol, keep: Snd.keep, way: Journey.S, run: { phase: Timer.phase, round: Timer.round, end: Timer.end, rest: Timer.rest, plan, spent } })); } catch (e) { } };
   const lay = () => { plan = Journey.plan(Timer.cfg); spent = []; }, seg = (round = Timer.round) => Journey.find(plan, round), region = () => REGIONS[seg().r], low = t => t.replace(/^The /, 'the '), stopAt = round => { const s = seg(round); return Journey.stop(s.r, Journey.camp(s, round) / Journey.end(s)); };
   if (!plan.length || Timer.phase === 'idle') lay();
 
@@ -52,7 +52,7 @@
     for (const b of $('moments').children) { const k = b.id.slice(2); b.hidden = (e.ice ? ['rain', 'fireflies'] : []).includes(k) || ['aurora', 'star', 'visitor'].includes(k) !== brk; } set('m-coach', e.ice ? 'Sleigh' : 'Carriage'); set('name', e.name); set('sub', e.sub);
     const s = plan[0], u = s.x / Journey.end(s); set('meta', `${u > .01 ? `From ${low(Journey.stop(s.r, u))}, ` : ''}${R} × ${Timer.cfg.focus} min focus, ${Timer.cfg.brk} min breaks`); inside = null; tint(); body.style.setProperty('--tint', e.tint); for (const [k, u] of [['focus', ' min'], ['brk', ' min'], ['rounds', '']]) set('o' + k[0].toUpperCase() + k.slice(1), Timer.cfg[k] + u);
     [...$('gfx').children].forEach(b => b.setAttribute('aria-pressed', b.id === 'g-' + gfx)); [...$('presets').children].forEach((b, i) => b.setAttribute('aria-pressed', PRE[i].slice(1).join() === [Timer.cfg.focus, Timer.cfg.brk, R].join())); set('tnote', idle ? `This hike takes ${dur((Timer.cfg.focus + Timer.cfg.brk) * R)}.${sky ? '' : ' One focus block is one day of hiking.'}` : 'Changing this starts a new hike.');
-    $('real').setAttribute('aria-checked', sky); const t = Sun.times(new Date()), at = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); set('rnote', sky ? `Light, stars and lit windows follow your clock and season. The sun sets at ${at(t.set)} today.` : 'Off: every focus block runs from morning to night.');
+    $('live').setAttribute('aria-checked', Director.live); $('real').setAttribute('aria-checked', sky); const t = Sun.times(new Date()), at = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); set('rnote', sky ? `Light, stars and lit windows follow your clock and season. The sun sets at ${at(t.set)} today.` : 'Off: every focus block runs from morning to night.');
     for (const f of [$('ask'), $('aim')]) if (f !== document.activeElement && f.value !== goal) f.value = goal; $('ask').placeholder = lastGoal ? `Last time: ${lastGoal}` : 'What is this hike for?';
   }
 
@@ -104,9 +104,9 @@
 
   $('tabs').innerHTML = TABS.map(([n, d], i) => `<button id="tab${i}" aria-expanded="false">${ic(d)}<span>${n}</span></button>`).join('');
   $('presets').innerHTML = PRE.map(p => `<button id="pre${p[1]}">${p[0]}</button>`).join('');
-  const MOM = [['snow', 'Snow'], ['rain', 'Rain'], ['wind', 'Wind'], ['mist', 'Mist'], ['birds', 'Birds'], ['hikers', 'Hikers'], ['group', 'Walking group'], ['rider', 'Rider'], ['coach', 'Sleigh'], ['campfire', 'Campfire'], ['night', 'Night'], ['fireflies', 'Fireflies'], ['visitor', 'Animal'], ['aurora', 'Northern lights'], ['star', 'Shooting star']]; $('moments').innerHTML = MOM.map(m => `<button id="m-${m[0]}">${m[1]}</button>`).join('');
+  const MOM = [['snow', 'Snow'], ['rain', 'Rain'], ['wind', 'Wind'], ['mist', 'Mist'], ['birds', 'Birds'], ['hikers', 'Hikers'], ['friend', 'Walker ahead'], ['group', 'Walking group'], ['rider', 'Rider'], ['coach', 'Sleigh'], ['campfire', 'Campfire'], ['night', 'Night'], ['fireflies', 'Fireflies'], ['visitor', 'Animal'], ['aurora', 'Northern lights'], ['star', 'Shooting star']]; $('moments').innerHTML = MOM.map(m => `<button id="m-${m[0]}">${m[1]}</button>`).join('');
   $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) sheet(SHEETS[[...$('tabs').children].indexOf(b)]); };
-  const ROUTE = { hikers: 1, group: 1, rider: 1, coach: 1, birds: 1, campfire: 1 };
+  const ROUTE = { hikers: 1, friend: 1, group: 1, rider: 1, coach: 1, birds: 1, campfire: 1 };
   $('moments').onclick = e => { const b = e.target.closest('button'); if (!b) return; audio(); const k = b.id.slice(2); if (Scene.lv.inside && ROUTE[k]) return say('You are inside the hut. Outside again after the break.'); if (!Scene.force(k)) say(Traffic.kinds.includes(k) ? 'The trail is busy here right now. Try again in a moment.' : Timer.phase === 'idle' ? 'Start the timer first, then the hiker can stop for a fire.' : Timer.phase === 'break' || Scene.hk.act ? 'There is already a fire for this rest.' : 'No good spot for a fire here. Try again in a moment.'); };
   const pickStop = e => { const g = e.target.closest('.stop'); if (!g) return; const i = +g.dataset.r; chosen = i; drawWay(); $('mapbox').querySelector(`[data-r="${i}"]`)?.focus({ focusVisible: e.type === 'keydown' }); };
   $('mapbox').onclick = pickStop; $('mapbox').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); pickStop(e); } };
@@ -116,6 +116,7 @@
   $('gfx').onclick = e => { const b = e.target.closest('button'); if (!b) return; gfx = b.id.slice(2); Scene.quality(gfx); rebuild(); };
   $('presets').onclick = e => { const b = e.target.closest('button'), p = b && PRE[[...$('presets').children].indexOf(b)]; if (p) reconf({ focus: p[1], brk: p[2], rounds: p[3] }); };
   $('sTime').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { const k = b.dataset.k; reconf({ [k]: num(Timer.cfg[k] + +b.dataset.d, LIM[k], Timer.cfg[k]) }); } });
+  $('live').onclick = () => { Director.live = !Director.live; changed(); };
   $('real').onclick = () => { sky = !sky; feed(now()); changed(); };
   const ROWS = [['rain', 'Rain', 1], ['wind', 'Wind'], ['fire', 'Fire', 1], ['water', 'Stream', 1], ['steps', 'Footsteps'], ['life', 'Wildlife'], ['music', 'Music'], ['noise', 'Brown noise'], ['bell', 'Bells']];
   $('mixer').innerHTML = ROWS.map(([k, n, a]) => `<div class="mix"><label for="v-${k}">${n}</label><input type="range" id="v-${k}" min="0" max="100">${a ? `<button id="k-${k}" aria-pressed="false" aria-label="${n} always on" title="Play it all the time, not only when it happens on the trail">Always</button>` : ''}</div>`).join('');
@@ -149,7 +150,7 @@
     if (moved) { if (!cued) Snd.chime(moved === 'break'); cued = false; feed(t); if (moved === 'break') arrived(k); if (moved === 'idle') { finish(); Scene.jump(); setTimeout(() => say('That was a good day on the trail.', true), k === undefined ? 0 : 400); hush(); } controls(); save(); wake(5000); }
     paint(); follow(); tint(); const pn = performance.now(); if (pn - Scene.drawn > 500) Scene.sim(pn); if (Math.floor(t / 20000) !== Math.floor((t - 250) / 20000)) save();
     Snd.tick(Scene.lv, Scene.lv.inside ? .22 : U.uWind.value, region().id, 1 - Scene.lv.night); const open = document.querySelector('.sheet.open'), typing = /^(ask|aim)$/.test(document.activeElement?.id || '');
-    body.classList.toggle('away', pn > awakeUntil && Timer.running && !open && !typing); body.classList.toggle('quiet', pn - touched > HUSH && Timer.running && !open && !typing);
+    body.classList.toggle('away', pn > awakeUntil && Timer.running && !open && !typing); body.classList.toggle('quiet', pn - touched > HUSH && Timer.running && !open && !typing); Scene.hx.ui = body.classList.contains('quiet') ? 0 : 1; Scene.hx.side = open && innerWidth > 1023 ? 1 : 0;
   }
   function loop(t) { requestAnimationFrame(loop); feed(now()); breathe(t); Scene.frame(t, t < awakeUntil + 800); }
   try { if (!document.createElement('canvas').getContext('webgl2')) throw 0; Scene.init($('view'), gfx); } catch (e) { console.error(e); $('oops').style.display = 'grid'; }
