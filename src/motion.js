@@ -18,7 +18,7 @@ const Motion = (() => {
     const at = n => B[n].position, LEG = ['L', 'R'].map(n => { const t = at('shin' + n), s = at('foot' + n), l1 = hypot(t.y, t.z), l2 = hypot(s.y, s.z); return { hip: at('thigh' + n).clone(), l1, l2, off: t.x + s.x, d1: atan2(-t.z, -t.y), k0: atan2(t.z, -t.y) - atan2(s.z, -s.y) }; });
     const HIP = at('hips').y, TH = -at('thighL').y, TH0 = HIP - TH, AH = HIP - TH + at('shinL').y + at('footL').y, JY = AH + at('toeL').y, JZ = at('toeL').z, HEEL = -.06, TIP = JZ + .085, REACH = (LEG[0].l1 + LEG[0].l2) * .9975;
     const foot = [1, -1].map((s, i) => ({ i, s, n: s > 0 ? 'L' : 'R', on: true, u: 0, T: .5, D: .62, x: 0, y: 0, z: 0, yaw: 0, tp: 0, tr: 0, a: [0, 0, 0, 0, 0, 0], b: [0, 0, 0, 0, 0, 0], sx: 1e9, sz: 0, p: [0, 0], up: 0, hump: 0, need: 0, grip: 1, ank: V3(), q: QT(), qt: QT(), ext: 0 }));
-    const P = { x: [0, 0], y: [0, 0], z: [0, 0], yaw: [0, 0], v: [0, 0], m: [0, 0], act: [0, 0], dz: [0, 0], off: [0, 0], drop: [0, 0], side: [0, 0], list: [0, 0], give: [1, 0], pop: [0, 0] }, c = { x: 0, y: 0, z: 0, yaw: 0, path: 0, offT: 0, fo: [0, 0], since: 9, m: 0, drop: 0, rate: 0 }, Z2 = () => [0, 0], G = { sit: Z2(), kneel: Z2(), sip: Z2(), pole: Z2(), cup: Z2(), yaw: Z2(), nod: Z2(), low: Z2() };
+    const P = { x: [0, 0], y: [0, 0], z: [0, 0], yaw: [0, 0], v: [0, 0], m: [0, 0], act: [0, 0], dz: [0, 0], off: [0, 0], drop: [0, 0], side: [0, 0], list: [0, 0], give: [1, 0], pop: [0, 0] }, c = { x: 0, y: 0, z: 0, yaw: 0, path: 0, offT: 0, fo: [0, 0], since: 9, m: 0, drop: 0, rate: 0 }, Z2 = () => [0, 0], G = { sit: Z2(), kneel: Z2(), sip: Z2(), pole: Z2(), cup: Z2(), yaw: Z2(), nod: Z2(), low: Z2(), bow: Z2(), twist: Z2() };
     let fresh = true, sw = -1, next = 0, go = false, rest = true, k = 1, t = 0, S = 1, f = 0, DU = .62, LEAD = .27, onPath = false, vp = 0;
     const pel = V3(), qH = QT(), qCh = QT(), qHd = QT();
     const phase = i => { const a = m.ph / TAU + (i ? 0 : .5); return a - floor(a); };
@@ -85,16 +85,16 @@ const Motion = (() => {
       const side = wrap(atan2(c.vx, c.vz) - P.yaw[0]); if (abs(side) > .4 && abs(side) < 2.7) return side > 0 ? 0 : 1; const [A, Z] = foot, d = (A.x - Z.x) * c.vx + (A.z - Z.z) * c.vz; return abs(d) > .02 ? d > 0 ? 1 : 0 : hash & 1;
     }
 
-    const RESTS = /sit|sip|warm/;
+    const RESTS = /sit|sip|warm|pour|toast|stow|take|stars/, KNEE = /kneel|lace/;
     function posture(s) {
-      const down = RESTS.test(s.pose) && !go, knee = s.pose === 'kneel' && !go, up = G.sit[0] < .06 && G.kneel[0] < .06;
+      const down = RESTS.test(s.pose) && !go, knee = KNEE.test(s.pose) && !go, up = G.sit[0] < .06 && G.kneel[0] < .06;
       if (go) { c.offT = c.fo[0] = c.fo[1] = 0; } else if (up || down && G.kneel[0] < .06 || knee && G.sit[0] < .06) { c.offT = down ? .4 : 0; c.fo[0] = down ? .45 : knee ? .36 : 0; c.fo[1] = down ? .37 : knee ? -.42 : 0; }
       c.ready = sw < 0 && abs(foot[0].need) < .5 && off(foot[0]) < 1 && off(foot[1]) < 1;
     }
     function weights(dt, s) {
-      const down = RESTS.test(s.pose) && !go, knee = s.pose === 'kneel' && !go, seat = SEAT.test(s.pose);
+      const down = RESTS.test(s.pose) && !go, knee = KNEE.test(s.pose) && !go, seat = SEAT.test(s.pose);
       follow(G.sit, down && !seat && c.fo[0] > .4 && (c.ready && P.off[0] > .3 || G.sit[0] > .3) ? 1 : 0, go ? 7 : 3.1, dt); follow(G.kneel, knee && c.fo[1] < -.3 && (c.ready || G.kneel[0] > .3) ? 1 : 0, go ? 7 : 3.4, dt);
-      const sipping = s.pose === 'sip' && s.hold === 'cup' && G.sit[0] > .8; c.sip = sipping ? (c.sip || 0) + dt : 0; follow(G.sip, sipping && c.sip % 4.6 > .5 && c.sip % 4.6 < 2.7 ? 1 : 0, 4.5, dt); follow(G.cup, s.hold === 'cup' ? 1 : 0, 6, dt); follow(G.pole, s.hold === 'poles' ? 1 : 0, 6, dt); follow(G.low, s.pose === 'look' ? 1 : 0, 4, dt);
+      const sipping = s.pose === 'sip' && s.hold === 'cup' && G.sit[0] > .8; c.sip = sipping ? (c.sip || 0) + dt : 0; follow(G.sip, sipping && c.sip % 4.6 > .5 && c.sip % 4.6 < 2.7 ? 1 : 0, 4.5, dt); if (s.snap) { G.cup[0] = s.hold === 'cup' ? 1 : 0; G.cup[1] = 0; } else follow(G.cup, s.hold === 'cup' ? 1 : 0, 6, dt); c.pour = s.pose === 'pour' && G.sit[0] > .8 ? (c.pour || 0) + dt : 0; follow(G.bow, { pour: .2, toast: .1, stow: .2, take: .14, stars: -.27, lace: .4 }[s.pose] || 0, 4.5, dt); follow(G.twist, { pour: -.3, stow: -.2, take: -.16 }[s.pose] || 0, 4.5, dt); follow(G.pole, s.hold === 'poles' ? 1 : 0, 6, dt); follow(G.low, s.pose === 'look' ? 1 : 0, 4, dt);
     }
     function gazeAt(dt, s, x, y, z, yaw) {
       let a = .22 * sin(t * .31 + ME.t) + .12 * sin(t * .83), b = .03 + .05 * sin(t * .47 + ME.t);
@@ -108,6 +108,11 @@ const Motion = (() => {
       rest: { p: V(.125, .1, .33), f: V(-.1, -.36, .93), n: V(0, -.93, -.36), e: V(.8, -.5, -.5), c: .3 },
       cup: { p: V(.012, .215, .345), f: V(-.55, .12, .83), n: V(-.83, .1, -.55), e: V(.55, -.8, -.2), c: .8, grip: 1 },
       warm: { p: V(.13, .25, .46), f: V(.08, .8, .6), n: V(0, -.6, .8), e: V(.5, -.85, 0), c: .12 },
+      lace: { p: V(.05, -.35, .47), f: V(-.45, -.8, .4), n: V(-.75, .1, -.65), e: V(.9, .25, -.35), c: .95 },
+      pour: { p: V(.5, .085, .42), f: V(-.18, -.12, .97), n: V(-.98, -.05, -.18), e: V(.75, -.6, -.35), c: 1, grip: 1 },
+      take: { p: V(.3, .055, .42), f: V(-.3, -.3, .9), n: V(-.93, -.05, -.36), e: V(.7, -.6, -.4), c: .8, grip: 1 },
+      toast: { p: V(.17, .11, .4), f: V(-.12, -.06, .99), n: V(-.95, -.28, -.12), e: V(.6, -.8, -.2), c: 1, grip: 1 },
+      stow: { p: V(.43, .03, .34), f: V(.02, -.42, .9), n: V(-.98, -.12, -.03), e: V(.8, -.5, -.3), c: 1, grip: 1 },
       kneel: { p: V(.075, -.04, .5), f: V(-.35, -.5, .79), n: V(-.75, -.5, -.4), e: V(.7, .1, -.7), c: .75 },
       look: { p: V(.11, 0, 0), f: V(-.93, .12, .34), n: V(-.05, -.98, .2), e: V(.9, -.45, .1), c: .05 },
       wave: { p: V(.36, .8, .15), f: V(.12, 1, .05), n: V(0, -.05, 1), e: V(.9, -.5, -.2), c: .02 },
@@ -140,13 +145,13 @@ const Motion = (() => {
       O.copy(at('neck')).applyQuaternion(qCh).add(pCh); pHd.copy(at('head')).applyQuaternion(qNk).add(O);
       for (const h of hands) {
         const L = h.i === 0, A = B['arm' + h.n], F = B['fore' + h.n], Hn = B['hand' + h.n]; let job = 'swing';
-        if (s.wave && L) job = 'wave'; else if (seat) job = s.pose; else if (G.kneel[0] > .35) job = 'kneel'; else if (G.sit[0] > .4) job = s.pose === 'warm' ? 'warm' : s.hold === 'cup' && (!L || G.sip[0] < .15) ? 'cup' : 'rest'; else if (s.pose === 'look' && L && c.since > .3) job = 'look'; else if (h.pole && carries) job = 'pole'; else if (straps && s.pose !== 'look' && sin(t * .13 + ME.t) > -.3) job = 'strap';
+        if (s.wave && L) job = 'wave'; else if (seat) job = s.pose; else if (G.kneel[0] > .35) job = s.pose === 'lace' ? 'lace' : 'kneel'; else if (G.sit[0] > .4) job = !L && /pour|toast|stow|take/.test(s.pose) ? s.pose : /pour|toast|stow|take|stars/.test(s.pose) && (s.hold !== 'cup' || L) ? 'rest' : s.pose === 'warm' ? 'warm' : s.hold === 'cup' && (!L || G.sip[0] < .15) ? 'cup' : 'rest'; else if (s.pose === 'look' && L && c.since > .3) job = 'look'; else if (h.pole && carries) job = 'pole'; else if (straps && s.pose !== 'look' && sin(t * .13 + ME.t) > -.3) job = 'strap';
         if (h.pole) stick(h, dt, s, yaw, v, job === 'pole');
         const swap = job !== h.job, first = h.job === null; h.job = job; const J = TASK[job]; follow(h.cl, job === 'wave' || job === 'look' ? .22 : 0, 7, dt); follow(h.curl, J ? h.pole && carries ? 1 : J.c : .32, 8, dt);
         B['clav' + h.n].rotation.set(0, 0, h.s * h.cl[0]); qC.copy(qCh).multiply(B['clav' + h.n].quaternion); sh.copy(at('clav' + h.n)).applyQuaternion(qCh).add(pCh).add(O.copy(at('arm' + h.n)).applyQuaternion(qC)); B['fing' + h.n].quaternion.setFromAxisAngle(AXZ, -h.s * (h.curl[0] * 1.6 - .28));
         if (J) {
           wr.copy(J.p); wr.x *= h.s; u1.copy(J.f); u2.copy(J.n); el.copy(J.e);
-          if (job === 'wave') { const q = sin(t * 7.4); wr.x += h.s * .05 * q; u1.x = .1 + .38 * q; } else if (job === 'kneel') { const q = L ? sin(t * 2.1) * .3 : sin(t * 5.6) * (.55 + .45 * sin(t * .9)); wr.z += .028 * q; wr.y += .012 * q; } else if (job === 'rest' || job === 'passenger') wr.y += .004 * sin(t * 1.5 + h.i); else if (job === 'cup' && L) { wr.x = h.s * .045; wr.y -= .012; } else if (job === 'ride' || job === 'drive') { wr.z += .014 * sin(c.beat - .6); wr.y += .008 * sin(c.beat); } else if (job === 'warm') wr.x += h.s * .02 * sin(t * 2.6);
+          if (job === 'wave') { const q = sin(t * 7.4); wr.x += h.s * .05 * q; u1.x = .1 + .38 * q; } else if (job === 'lace') { const q = sin(t * 2.3), e = max(0, q); wr.x += .075 + h.s * .07 * e; wr.y += .085 * e + .008 * sin(t * 9 + h.i * 2); wr.z -= .05 * e; } else if (job === 'pour') { const e = c.pour, u = sm(.7, 1.7, e) * (1 - sm(5.4, 6.5, e)), q = sm(1.7, 2.6, e) * (1 - sm(4.7, 5.5, e)); c.tilt = q; wr.x -= u * .035; wr.y += .115 * u + .03 * q; u2.y -= .62 * q; } else if (job === 'toast') { const q = sin(t * .5); wr.y += .012 * sin(t * 1.1); u2.y -= .35 * sm(-.3, .3, q); } else if (job === 'kneel') { const q = L ? sin(t * 2.1) * .3 : sin(t * 5.6) * (.55 + .45 * sin(t * .9)); wr.z += .028 * q; wr.y += .012 * q; } else if (job === 'rest' || job === 'passenger') wr.y += .004 * sin(t * 1.5 + h.i); else if (job === 'cup' && L) { wr.x = h.s * .045; wr.y -= .012; } else if (job === 'ride' || job === 'drive') { wr.z += .014 * sin(c.beat - .6); wr.y += .008 * sin(c.beat); } else if (job === 'warm') wr.x += h.s * .02 * sin(t * 2.6);
           if (job === 'cup' && !L) { const q = G.sip[0]; u1.lerp(low.set(-.72, .62, .3), q); u2.lerp(low.set(-.6, -.45, -.66), q); el.lerp(low.set(.85, -.5, -.05), q); }
           u1.x *= h.s; u2.x *= h.s; out(wr); V1.copy(out(low.copy(u1))); V2.copy(out(low.copy(u2))); palm(qT, h, V1, V2); wr.add(pel);
           if (job === 'pole') wr.copy(h.want); if (job === 'look') wr.set(h.s * .095, .112, .155).applyQuaternion(qHd).add(pHd);
@@ -183,6 +188,8 @@ const far = hypot(T.x - wx, T.z - wz) / k; if (T.on && (go ? ph >= DP && ph < .9
         M.position.copy(h.gp.last).add(pel).applyQuaternion(qA); M.quaternion.setFromUnitVectors(Y, h.up.copy(h.gu.last).normalize().applyQuaternion(qA));
       }
       for (const M of m.held.cup) { const w = G.cup[0], h = hands[1]; M.visible = w > .05 && G.sit[0] > .4; M.scale.setScalar(sm(.05, .8, w)); M.position.copy(h.got).applyQuaternion(qA); M.quaternion.setFromAxisAngle(X, -.95 * G.sip[0] + .06); }
+      const h = hands[1], pot = m.held.pot, fork = m.held.fork; if (pot) { pot.visible = s.pose === 'pour' && c.pour > .72 && c.pour < 6.55; pot.position.copy(h.got).applyQuaternion(qA); pot.quaternion.setFromAxisAngle(AXZ, -.62 * (c.tilt || 0)); }
+      if (fork) { fork.visible = s.hold === 'fork'; fork.position.copy(h.got).applyQuaternion(qA); fork.quaternion.copy(qA).multiply(h.q).multiply(h.fk || (h.fk = new Quaternion().copy(h.hand).conjugate())); }
     }
 
     const bend = p => p < .95 ? p : .95 + .42 * (1 - exp((.95 - p) / .42));
@@ -200,7 +207,7 @@ const far = hypot(T.x - wx, T.z - wz) / k; if (T.on && (go ? ph >= DP && ph < .9
     function solve(dt, s) {
       const wS = G.sit[0], wK = G.kneel[0], yaw = P.yaw[0], sy = sin(yaw), cy = cos(yaw), v = P.v[0], a = m.ph, act = P.act[0], walk = sm(.03, .45, v), rp = root.position, [L, R] = foot;
       const dz = follow(P.dz, ((L.x - R.x) * sy + (L.z - R.z) * cy) / k, 16, dt), list = P.list[0], side = P.side[0], along = .007 * walk * sin(2 * (a - TAU * .06)) + P.off[0] * (1 - wS) + .05 * wK;
-      const move = wS * (1 - wS) * 4, lean = (.035 + .06 * v + ME.lean) * (1 - wS) + .012 * sin(t * 1.55 + ME.t) + .17 * wS + .62 * move + .52 * wK + (P.m[0] > 0 ? .5 : .2) * atan2(P.m[0], 1) * walk + .1 * (hypot(P.x[1], P.z[1]) - v);
+      const move = wS * (1 - wS) * 4, lean = G.bow[0] + (.035 + .06 * v + ME.lean) * (1 - wS) + .012 * sin(t * 1.55 + ME.t) + .17 * wS + .62 * move + .52 * wK + (P.m[0] > 0 ? .5 : .2) * atan2(P.m[0], 1) * walk + .1 * (hypot(P.x[1], P.z[1]) - v);
       const level = ride(a); if (c.level && abs(level - c.level) > .16 * dt + .001) P.pop[0] += c.level - level; c.level = level; const h = mix(mix(level + follow(P.pop, 0, 8, dt) - P.drop[0], .485, wS), .5, wK), idle = (1 - walk) * (1 - wS) * (1 - wK), rock = idle * .014 * sin(t * .37 + ME.t);
       turn(qH, yaw - .13 * dz * (1 - wK), mix(.02 + lean * .35, -.1 + lean * .3, wS), -list - rock * 1.6); pel.set((P.x[0] - rp.x) / k + cy * (side + rock) + sy * along, (P.y[0] - rp.y) / k + h + TH, (P.z[0] - rp.z) / k - sy * (side + rock) + cy * along);
       let lim = 9; for (const q of foot) {
@@ -211,7 +218,7 @@ const far = hypot(T.x - wx, T.z - wz) / k; if (T.on && (go ? ph >= DP && ph < .9
       }
       const free = pel.y, give = max(-.22, min(0, smin(free, lim, .012) - free)); if (P.give[0] > .5) { P.give[0] = give; P.give[1] = 0; } pel.y = free + follow(P.give, give, give < P.give[0] ? 30 : 13, dt);
       for (const q of foot) { H.copy(LEG[q.i].hip).applyQuaternion(qH).add(pel); const e = yaw + wrap(q.yaw - yaw) * .6; K.set(sin(e) + q.s * cy * .16 * wS, 0, cos(e) - q.s * sy * .16 * wS); leg(q.i, q.ank); local(B['foot' + q.n], qB, q.q); B['toe' + q.n].quaternion.setFromAxisAngle(X, -q.ext); }
-      gazeAt(dt, s, pel.x, pel.y + .7, pel.z, yaw); turn(qCh, yaw + .1 * dz * (1 - wK) + .24 * G.yaw[0], lean, list * .35 + side * .5); turn(qHd, yaw + G.yaw[0], G.nod[0] - .28 * G.sip[0], .04 * sin(t * .29)); trunk();
+      gazeAt(dt, s, pel.x, pel.y + .7, pel.z, yaw); turn(qCh, yaw + G.twist[0] + .1 * dz * (1 - wK) + .24 * G.yaw[0], lean, list * .35 + side * .5); turn(qHd, yaw + G.yaw[0], G.nod[0] - .28 * G.sip[0], .04 * sin(t * .29)); trunk();
       for (const q of foot) swing(q, a, v); weights(dt, s); arms(dt, s, yaw, v, a);
       qA.setFromAxisAngle(Y, -root.rotation.y); B.hips.position.copy(pel).applyQuaternion(qA); B.hips.quaternion.copy(qA).multiply(qH); carry(dt, s);
     }
@@ -226,7 +233,7 @@ const far = hypot(T.x - wx, T.z - wz) / k; if (T.on && (go ? ph >= DP && ph < .9
     function swing(q, a, v) { const s = q.s, w = sm(0, .4, v) * ME.arm, th = .03 + (.05 + .27 * v) * w * cos(a - .3) * s, el = .22 + .1 * v + (.06 + .22 * v) * w * (.5 + .5 * s * cos(a - .75)); B['arm' + q.n].rotation.set(-th, 0, -s * .27); B['fore' + q.n].rotation.set(-el, 0, 0); }
 
     const m = {
-      body, root, ph: 0, held: { poles: [], cup: [] }, onStep: null, stride: v => stride(v) * ME.stride,
+      body, root, ph: 0, held: { poles: [], cup: [], pot: null, fork: null }, get poured() { return c.pour || 0; }, get tilt() { return c.tilt || 0; }, onStep: null, stride: v => stride(v) * ME.stride,
       step(dt, s) {
         dt = cl(dt || 0, 1e-4, 1); k = root.scale.y; if (SEAT.test(s.pose)) { fresh = true; seated(dt, s); body.step(dt, s); return; } const p = root.position, yaw = root.rotation.y, path = s.path;
         if (fresh || hypot(p.x - c.x, p.z - c.z) > 2.2) settle(s);
@@ -236,12 +243,13 @@ const far = hypot(T.x - wx, T.z - wz) / k; if (T.on && (go ? ph >= DP && ph < .9
       reset() { fresh = true; body.reset(); }, dispose() { body.dispose(); },
     };
     function settle(s) {
-      fresh = false; for (const h of hands) { h.tip.has = false; h.job = null; h.mode = -1; } const still = !((s.v || 0) > .1), sits = still && RESTS.test(s.pose), kn = still && s.pose === 'kneel'; c.fo[0] = sits ? .45 : kn ? .36 : 0; c.fo[1] = sits ? .37 : kn ? -.42 : 0; const p = root.position, yaw = root.rotation.y, v = min(2, s.v || 0), h = 1 / 30, N = v > .1 ? 120 : 1, sx = sin(yaw) * v * h, sz = cos(yaw) * v * h, x0 = p.x - sx * N, z0 = p.z - sz * N;
+      fresh = false; for (const h of hands) { h.tip.has = false; h.job = null; h.mode = -1; } const still = !((s.v || 0) > .1), sits = still && RESTS.test(s.pose), kn = still && KNEE.test(s.pose); c.fo[0] = sits ? .45 : kn ? .36 : 0; c.fo[1] = sits ? .37 : kn ? -.42 : 0; const p = root.position, yaw = root.rotation.y, v = min(2, s.v || 0), h = 1 / 30, N = v > .1 ? 120 : 1, sx = sin(yaw) * v * h, sz = cos(yaw) * v * h, x0 = p.x - sx * N, z0 = p.z - sz * N;
       for (const key in P) P[key][0] = P[key][1] = 0; P.give[0] = 1; c.level = 0; P.x[0] = c.x = x0; P.z[0] = c.z = z0; P.yaw[0] = c.yaw = yaw; P.x[1] = sx / h; P.z[1] = sz / h; P.v[0] = v; c.path = (s.path || 0) - v * h * N; c.vx = c.vz = c.yr = c.m = 0; c.offT = P.off[0] = sits ? .4 : 0; G.sit[0] = sits ? 1 : 0; G.kneel[0] = kn ? 1 : 0; G.pole[0] = s.hold === 'poles' ? 1 : 0; G.cup[0] = s.hold === 'cup' ? 1 : 0; G.sit[1] = G.kneel[1] = G.pole[1] = G.cup[1] = 0; c.since = 9; sw = -1; rest = true; go = false; m.ph = 0;
       P.y[0] = c.y = v > .1 ? s.ground(x0, z0) : p.y; for (const q of foot) { q.on = true; q.p[0] = q.p[1] = q.up = 0; S = 1; DU = .62; onPath = false; aim(q, 0, true); q.b[0] = q.x = q.a[0] = aimed[0]; q.b[2] = q.z = q.a[2] = aimed[1]; q.b[3] = q.yaw = c.yaw + q.s * ME.toe; q.a[1] = p.y; plant(q, s.ground); q.y = q.b[1]; q.tp = q.b[4]; q.tr = q.b[5]; }
       const cb = m.onStep; m.onStep = null; for (let i = 1; i < N; i++) sim(h, s, x0 + sx * i, mix(c.y, p.y, 1 / (N - i + 1)), z0 + sz * i, yaw, s.path === undefined ? undefined : s.path - v * h * (N - i)); m.onStep = cb;
     }
     const has = [opts.poles ? 1 : -1, opts.poles > 1 ? 0 : -1]; for (const i of has) if (i >= 0) { const M = Body.prop('pole'); M.visible = false; root.add(M); hands[i].pole = M; m.held.poles.push(M); } if (opts.cup) { const M = Body.prop('cup'); M.visible = false; root.add(M); m.held.cup.push(M); }
+    for (const k of ['pot', 'fork']) if (opts[k]) { const M = Body.prop(k); M.visible = false; root.add(M); m.held[k] = M; }
     return m;
   }
   return { make, stride };

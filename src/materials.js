@@ -5,7 +5,7 @@ const U = {
   uSunC: uni(new Color()), uSun: uni(new Vector3(0, 1, 0)), uHx: uni(0), uGold: uni(1), uLit: uni(1), uPrint: uni(0), uPath: uni(new Color()), uRock: uni(new Color()),
   uGl: uni(Array.from({ length: NG }, () => new Vector4(0, -99, 0, 0))), uGc: uni(Array.from({ length: NG }, () => new Color('#ffa24d'))),
   uLp: uni(new Vector3()), uLd: uni(new Vector3(1, 0, 0)), uLi: uni(0), uAmb: uni(new Color()), uAurora: uni(0), uStar: uni(new Vector4(0, 0, 0, 0)), uNight: uni(0), uShal: uni(new Color()), uDeep: uni(new Color()), uIce: uni(0),
-  uGust: uni(0), uBare: uni(new Vector4(0, 0, 0, 0)),
+  uLamps: uni(0), uGust: uni(0), uBare: uni(new Vector4(0, 0, 0, 0)),
 };
 const G_NOISE = `
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -121,7 +121,11 @@ w=modelMatrix*w;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const glassMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: V_WORLD, side: THREE.DoubleSide,
   fragmentShader: `varying vec3 vW;varying vec2 vUv;varying vec3 vL;uniform float uLit,uT;${G_NOISE}${G_SKY}
 void main(){float n=vn(vec3(vL.xy*2.,floor(vW.x*.2)))*.5+.75;vec3 c=mix(vec3(1.,.42,.10),vec3(1.,.80,.42),smoothstep(-.1,.75,1.-abs(vUv.x-.5)*1.1-abs(vUv.y-.45)*.6))*n;
+if(vL.z<-2.)c=vec3(1.,.24,.05)*.3*(.8+.2*sin(uT*3.7+vW.x));else if(abs(vL.z+.12)<.004){float g=exp(-dot(vUv-vec2(.62,.42),vUv-vec2(.62,.42))*5.);c=mix(vec3(.34,.12,.035),vec3(.95,.52,.2),g)*(.5+.5*smoothstep(0.,.12,vUv.y))*(1.-.35*smoothstep(.8,1.,vUv.y));}
 gl_FragColor=vec4(fogit(c*(.10+uLit*2.9*(.96+.04*sin(uT*2.+vW.x))),vW),1.);}` });
+const stakeMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: `attribute float aI;varying float vOn;` + V_WORLD.replace('vW=w.xyz;', 'vW=w.xyz;vOn=clamp(uLamps-aI,0.,1.);').replace('void main', 'uniform float uLamps;void main'),
+  fragmentShader: `varying vec3 vW;varying vec2 vUv;varying vec3 vL;varying float vOn;uniform float uLit,uT;uniform vec3 uAmb;${G_NOISE}${G_SKY}
+void main(){float a=.93+.07*sin(uT*3.1+vW.x*2.);vec3 c=mix(vec3(.42,.50,.52)*uAmb*.7,vec3(3.6,1.75,.52)*(.45+.75*uLit)*a,vOn);gl_FragColor=vec4(fogit(c,vW),1.);}` });
 const waterMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, side: THREE.DoubleSide,
   vertexShader: `attribute float aDp;varying float vDp;varying vec3 vW;void main(){vDp=aDp;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `varying float vDp;varying vec3 vW;uniform float uT,uWind,uIce;uniform vec3 uAmb,uShal,uDeep;${G_NOISE}${G_SKY}${G_GLOW}

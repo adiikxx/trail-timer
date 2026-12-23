@@ -29,7 +29,7 @@ float cov=clamp(.5-d*uDpx,0.,1.)*vO.y;
 float B=min(vO.x,30.),H=26.*vO.y,GAP=42.*vO.y;vec2 g=edge(clamp(-d/B,0.,1.));float h=g.x*H;vec2 sl=e.yz*min(g.y*H/B,5.),off=vec2(0.);
 float dr=0.,dd=9.,DA=0.,DZ=0.;vec2 dn=vec2(0.),dq=vec2(0.);
 if(bar){vec3 a=box(p-uDrop[0].xy,uDrop[0].zw,min(uDrop[0].z,uDrop[0].w)),b=box(p-uDrop[1].xy,uDrop[1].zw,min(uDrop[1].z,uDrop[1].w));float nk=.5+uLift*16.,k=clamp(.5+.5*(b.x-a.x)/nk,0.,1.);vec3 q=mix(b,a,k);q.x-=nk*k*(1.-k);
- vec4 D=mix(uDrop[1],uDrop[0],k);dd=q.x;dn=q.yz;dr=clamp(.5-dd*uDpx,0.,1.);dq=(p-D.xy)/D.zw;vec2 f=edge(clamp(-dd/22.,0.,1.));h+=dr*f.x*(10.+8.*uLift);sl+=dr*dn*min(f.y*(.6+.4*uLift),3.);off=-dr*(p-D.xy)*(.13+.10*uLift);
+ vec4 D=mix(uDrop[1],uDrop[0],k);dd=q.x;dn=q.yz;dr=clamp(.5-dd*uDpx,0.,1.);dq=clamp((p-D.xy)/D.zw,-2.,2.);vec2 f=edge(clamp(-dd/22.,0.,1.));h+=dr*f.x*(10.+8.*uLift);sl+=dr*dn*min(f.y*(.6+.4*uLift),3.);off=-dr*(p-D.xy)*(.13+.10*uLift);
  vec2 l=uSunD*110.;DA=lit(p-D.xy,dn,l);DZ=lit(p-D.xy,dn,-l);}
 vec3 n=normalize(vec3(sl,1.)),T=refract(vec3(0.,0.,-1.),n,1./1.5);off+=T.xy/-T.z*(h+GAP);
 float disp=smoothstep(1.,8.,length(off)),n1=disp>0.?12.:5.;vec3 s=vec3(0.),w=vec3(0.);
@@ -45,7 +45,7 @@ float cap=vO.z==${PANEL}.?.34:.38,tint=min(1.,cap/max(vDark,.01));c=max(mix(vec3
 c*=1.-.22*exp(-sq((d+7.)/5.))*(.3+A)-.08*exp(d/14.);vec2 g2=(p-lp*.45)/(vB.zw*vec2(.9,1.3)),pq=p-vec2(uPtr.x-vB.x,vB.y-uPtr.y);float pl=exp(-dot(pq,pq)/5200.)*uPtr.z;
 c+=uGlint*(Z*.20*exp(d/9.)+.05*exp(-dot(g2,g2)))+(uGlint*.3+.7)*pl*vO.w*.11;
 if(bar){float sd=dot(dq,uSunD);c*=1.-(1.-dr)*exp(-sq(max(dd,0.)/(8.+4.*uLift)))*(.16+.22*DZ+.12*uLift);c+=(1.-dr)*uGlint*DZ*.16*exp(-sq((dd-3.)/2.5));
- c*=1.-dr*(.14+.14*sd);c+=dr*uGlint*(DZ*.26*exp(dd/7.)+.05*smoothstep(0.,1.,-sd));}
+ c*=1.-dr*(.14+.14*sd);c+=dr*uGlint*(DZ*.26*exp(min(dd,0.)/7.)+.05*smoothstep(0.,1.,-sd));}
 float y=lum(c),kn=cap*(1.04-.14*dr),sp=cap*(.17-.05*dr)+.6*max(smoothstep(-9.,-1.,d),dr*smoothstep(-7.,-1.,dd));if(y>kn)c*=(kn+sp*(1.-exp((kn-y)/sp)))/y;
 c=mix(c,uDeep*(1.+dr),uSolid);
 if(milk)c=mix(c,vec3(1.)-(.10*sq(clamp(-dot(p/vB.zw,uSunD),0.,1.))+.05*vO.w)*vec3(1.,.55,.4),smoothstep(1.6,4.4,-d)*.985);
@@ -71,7 +71,7 @@ gl_FragColor=vec4(clamp(c,0.,1.)*cov,cov);}`,
   function step(cam) {
     const now = performance.now(), dt = cl((now - last) / 1000, .001, .034), away = body.classList.contains('away'), on = body.classList.contains('run') ? 1 : 0, ease = k => 1 - Math.exp(-k * dt); last = now;
     if (dead) return; if (dock < 0 || calm) { dock = away ? 0 : 1; run = on; } const go = (v, to) => v + cl(to - v, -dt / .9, dt / .9);
-    dock = go(dock, away ? 0 : 1); run = go(run, on); PU.uShade.value.set(0, sm(0, 1, dock), sm(0, 1, run)); PU.uDeep.value.copy(PU.uTint.value).convertLinearToSRGB(); GU.uSolid.value = plain.matches ? .9 : 0;
+    dock = go(dock, away ? 0 : 1); run = go(run, on); PU.uShade.value.set(Room.busy ? .82 : 0, sm(0, 1, dock), sm(0, 1, run)); PU.uDeep.value.copy(PU.uTint.value).convertLinearToSRGB(); GU.uSolid.value = plain.matches ? .9 : 0;
     let n = 0; if (away && !seen) { GU.uN.value = 0; return; } seen = false;
     ptr.px += (ptr.x - ptr.px) * ease(16); ptr.py += (ptr.y - ptr.py) * ease(16); GU.uPtr.value.set(ptr.px, ptr.py, GU.uPtr.value.z + (ptr.on - GU.uPtr.value.z) * ease(7));
     for (const g of els) {
@@ -81,10 +81,10 @@ gl_FragColor=vec4(clamp(c,0.,1.)*cov,cov);}`,
       if (g.kind === BAR) {
         const main = g.el.querySelector('[aria-pressed=true]'); let fast = 0;
         drops.forEach((q, i) => {
-          const b = i && g.el.querySelector('[aria-expanded=true]') || main, D = GU.uDrop.value[i]; if (!b) { D.set(9e3, 0, 1, 1); return; }
-          const s = b.getBoundingClientRect(), m = 2; glide(q, s.left - x + m, s.right - x - m, w - 4, dt); fast = Math.max(fast, Math.abs(q.u), Math.abs(q.v));
-          const dw = (q.r - q.l) / 2, k = cl((s.width / 2 - m) / Math.max(dw, 4), .5, 1.4); D.set((q.l + q.r) / 2, y - s.top - s.height / 2, dw, (s.height / 2 - 1) * Math.pow(k, .3));
-          if (i && b === main && Math.abs(q.l - drops[0].l) + Math.abs(q.r - drops[0].r) < 1) D.x = 9e3;
+          const b = i && g.el.querySelector('[aria-expanded=true]') || main, D = GU.uDrop.value[i]; q.big = (q.big || 0) + ((b ? 1 : 0) - (q.big || 0)) * ease(b ? 11 : 15); if (b) q.b = b; if (!q.b || !b && q.big < .06) { q.b = null; q.l = undefined; D.set(9e3, 0, 1, 1); return; }
+          const s = q.b.getBoundingClientRect(), m = 2; glide(q, s.left - x + m, s.right - x - m, w - 4, dt); fast = Math.max(fast, Math.abs(q.u), Math.abs(q.v));
+          const dw = (q.r - q.l) / 2, k = cl((s.width / 2 - m) / Math.max(dw, 4), .5, 1.4); D.set((q.l + q.r) / 2, y - s.top - s.height / 2, dw * (.55 + .45 * q.big), Math.max(1, (s.height / 2 - 1) * Math.pow(k, .3) * q.big));
+          if (i && q.b === main && Math.abs(q.l - drops[0].l) + Math.abs(q.r - drops[0].r) < 1) D.x = 9e3;
         }); GU.uLift.value += (cl(fast / 1100) - GU.uLift.value) * ease(18);
       }
     }

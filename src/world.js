@@ -61,14 +61,28 @@ function rock(seed) {
   for (let i = 0; i < a.count; i++) { _v.copy(m.get(key(i))).normalize(); n.setXYZ(i, _v.x, _v.y, _v.z); }
   return build([[g, '#ffffff']]);
 }
-function cabin(puff) {
+const HUT = -8.6;
+function cabin(puff, hut) {
   const W = 5.4, H = 4.9, D = 7, parts = [], r = rng(3), wood = '#7a4630';
-  for (let i = -6; i <= 6; i++) { const x = i * .4, h = Math.min(H * (1 - Math.abs(x) / (W / 2)) - .12, puff ? H * .86 : H); if (h > .3) parts.push([new THREE.BoxGeometry(.385, h, .16), shade(wood, .72 + r() * .5), [x, h / 2, r() * .05]]); }
+  for (let i = -6; i <= 6; i++) { const x = i * .4, h = Math.min(H * (1 - Math.abs(x) / (W / 2)) - .12, puff ? H * .86 : H); const y0 = hut && Math.abs(i) < 2 ? 2.08 : 0; if (h > .3) parts.push([new THREE.BoxGeometry(.385, h - y0, .16), shade(wood, .72 + r() * .5), [x, (h + y0) / 2, r() * .05]]); }
   const L = Math.hypot(W / 2, H), an = Math.atan2(W / 2, H);
   for (const s of [-1, 1]) parts.push([rbox(.24, L * (puff ? .86 : 1), .34), '#5a3222', [s * W / 4 * (puff ? 1.14 : 1), H / 2 * (puff ? .86 : 1) - .02, .16], [0, 0, s * an]]);
-  for (const x of [-.72, 0, .72]) parts.push([rbox(.12, 1.7, .16), '#4a2a1d', [x, 1.75, .17]]);
-  for (const y of [.95, 1.75, 2.55]) parts.push([rbox(1.56, y === 1.75 ? .07 : .13, .17), '#4a2a1d', [0, y, .17]]);
-  parts.push([rbox(1.8, .1, .3), '#5a3222', [0, .86, .24]]);
+  const dark = '#4a2a1d', frame = (x, y, w, h) => { for (const s of [-1, 1]) parts.push([rbox(.1, h + .1, .15), dark, [x + s * w / 2, y, .15]], [rbox(w + .2, .1, .16), dark, [x, y + s * h / 2, .16]]); parts.push([rbox(.05, h, .1), dark, [x, y, .14]], [rbox(w, .05, .1), dark, [x, y, .14]], [rbox(w + .34, .07, .24), '#5a3222', [x, y - h / 2 - .06, .22]]); };
+  if (hut) {
+    frame(-1.16, 1.32, .62, .74); frame(1.16, 1.32, .62, .74); frame(0, 3.02, .56, .5);
+    for (const s of [-1, 1]) parts.push([rbox(.13, 2.12, .22), dark, [s * .62, 1.06, .13]], [rbox(.28, .9, .06), s > 0 ? '#8c3b2c' : '#8c3b2c', [s * 1.62, 1.32, .16]]);
+    parts.push([rbox(1.46, .15, .24), dark, [0, 2.13, .14]], [rbox(.62, .3, .05), '#c99a63', [0, 2.42, .2]], [rbox(.44, .035, .06), '#5a3222', [0, 2.46, .225]], [rbox(.3, .03, .06), '#5a3222', [0, 2.38, .225]]);
+    for (let i = 0; i < 9; i++) parts.push([rbox(.42, .07, 1.5), shade('#8a6243', .8 + r() * .35), [(i - 4) * .435, .12, .85]]);
+    parts.push([rbox(3.9, .12, .1), '#5a3f2c', [0, .06, 1.56]], [rbox(1.3, .06, .34), '#7a5539', [0, .06, 1.78]]);
+    parts.push([rbox(.95, .06, .3), '#a06f45', [-1.3, .52, .62]], [rbox(.07, .4, .26), '#6e4a35', [-1.68, .32, .62]], [rbox(.07, .4, .26), '#6e4a35', [-.92, .32, .62]]);
+    for (let i = 0; i < 22; i++) { const row = i / 6 | 0; parts.push([cyl(.075, .075, .42, 9), shade(i % 3 ? '#8a5c3c' : '#6f4830', .85 + r() * .3), [1.16 + (i % 6) * .15 + (row % 2) * .07, .24 + row * .13, .55], [Math.PI / 2, 0, 0]], [cyl(.066, .066, .43, 9), '#d2a878', [1.16 + (i % 6) * .15 + (row % 2) * .07, .24 + row * .13, .55], [Math.PI / 2, 0, 0]]); }
+    parts.push([rbox(.04, .04, .34), '#26343a', [.8, 2.02, .3]], [cyl(.07, .1, .05, 8), '#26343a', [.8, 1.98, .44]], [cyl(.1, .1, .03, 8), '#26343a', [.8, 1.72, .44]]);
+    if (puff) for (const [x, c, a] of [[-2.02, '#d8a23a', .1], [-2.14, '#d8a23a', .15]]) parts.push([rbox(.09, 1.75, .03), c, [x, .95, .3], [-.12, 0, a]]);
+  } else {
+    for (const x of [-.72, 0, .72]) parts.push([rbox(.12, 1.7, .16), dark, [x, 1.75, .17]]);
+    for (const y of [.95, 1.75, 2.55]) parts.push([rbox(1.56, y === 1.75 ? .07 : .13, .17), dark, [0, y, .17]]);
+    parts.push([rbox(1.8, .1, .3), '#5a3222', [0, .86, .24]]);
+  }
   const S = 26, V = puff ? [[.1, -.08], [.44, .0], [.74, .18], [.84, .45], [.76, .74], [.48, .96], [.05, 1.08], [-.6, 1.12], [-D * .25, 1.12], [-D * .42, 1.12], [-D * .6, 1.1], [-D * .8, 1.05], [-D, .9]] : [[.1, .0], [.5, .42], [.52, .78], [.3, 1.02], [-.2, 1.1], [-D * .2, 1.12], [-D * .4, 1.12], [-D * .6, 1.1], [-D * .8, 1.05], [-D, .9]], th = puff ? .95 : .24, P = [], C = [], I = [];
   V.forEach(([z, k], j) => { for (let i = 0; i <= S; i++) {
     const s = i / S * 2 - 1, rr = Math.sqrt(s * s + (puff ? .02 : .001)), x = s * (W / 2 + .12), y = H * (1 - rr) + .06, nx = s / rr * H / L, ny = W / 2 / L, b = puff ? 1 + .28 * noise(s * 2.3 + 5, z * .55) : 1 + .1 * ((j + (i >> 1)) % 2), t = th * k * b;
@@ -78,8 +92,18 @@ function cabin(puff) {
   parts.push([roof, null]);
   const cx = 1.35, cy = H * .62; parts.push([rbox(.85, 1.9, .85), '#7b6a63', [cx, cy + .5, -2.6]], [rbox(1.02, .22, 1.02), '#5f524d', [cx, cy + 1.45, -2.6]]);
   if (puff) parts.push([rbox(1.08, .3, .5), '#e6f2f8', [cx, cy + 1.66, -2.95]]);
-  const body = build(parts), glass = new THREE.PlaneGeometry(1.44, 1.6).translate(0, 1.75, .13), ember = new THREE.PlaneGeometry(.6, .6).rotateX(-Math.PI / 2).translate(cx, cy + 1.58, -2.6);
-  return { body, glass, ember, chimney: [cx, cy + 1.7, -2.6] };
+  const pane = (w, h, x, y, z) => new THREE.PlaneGeometry(w, h).translate(x, y, z), body = build(parts), glass = hut ? sheets([pane(.62, .74, -1.16, 1.32, .13), pane(.62, .74, 1.16, 1.32, .13), pane(.56, .5, 0, 3.02, .13), pane(1.24, 2.1, 0, 1.05, -.12), new THREE.CylinderGeometry(.065, .08, .22, 8).translate(.8, 1.85, .44)]) : pane(1.44, 1.6, 0, 1.75, .13), ember = new THREE.PlaneGeometry(.6, .6).rotateX(-Math.PI / 2).translate(cx, cy + 1.58, -2.6);
+  const door = hut && build([...[-2, -1, 0, 1, 2].map(i => [rbox(.225, 2.02, .06), shade('#8a5636', .82 + r() * .3), [.56 + i * .222, 1.04, 0]]), [rbox(1.02, .11, .05), dark, [.56, .5, .045]], [rbox(1.02, .11, .05), dark, [.56, 1.6, .045]], [rbox(.1, 1.18, .045), dark, [.56, 1.05, .045], [0, 0, -.72]], [sph(.035, 10), '#c9a04e', [.99, 1.02, .08]]]);
+  return { body, glass, ember, door, chimney: [cx, cy + 1.7, -2.6] };
+}
+function sheets(list) {
+  const P = [], N = [], T = []; for (const g0 of list) { const g = g0.index ? g0.toNonIndexed() : g0, a = g.attributes; P.push(...a.position.array); N.push(...a.normal.array); T.push(...a.uv.array); }
+  const g = geo(P, N, null); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); return g;
+}
+function stake() {
+  const m = '#2b2f33', p = [[cyl(.028, .036, .66, 7), '#6e4a35', [0, .3, 0]], [cyl(.085, .075, .03, 10), m, [0, .62, 0]], [cyl(.02, .1, .07, 10), m, [0, .845, 0]], [tor(.035, .008), m, [0, .905, 0]]];
+  for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .78; p.push([cyl(.007, .007, .19, 4), m, [Math.cos(a) * .072, .72, Math.sin(a) * .072]]); }
+  return { body: build(p), glass: new THREE.CylinderGeometry(.052, .052, .16, 10).translate(0, .715, 0) };
 }
 function lantern(puff) {
   const p = [[cyl(.05, .08, 2.7, 8), '#26343a', [0, 1.35, 0]], [cyl(.14, .1, .14, 8), '#26343a', [0, 2.72, 0]], [cyl(.03, .32, .24, 6), '#1f2b30', [0, 3.42, 0]], [cyl(.16, .2, .3, 8), '#26343a', [0, .12, 0]]];
@@ -103,7 +127,7 @@ function assets() {
   A.grow = {}; for (const k in RECIPE) A.grow[k] = [[3, 20, 37].map(i => RECIPE[k](i, 0)), [54, 71].map(i => RECIPE[k](i, 1))];
   A.patch = {}; for (const k in PATCH) A.patch[k] = merge([[plant(7, PATCH[k]), 0, 0, 0, 0, 1, 1, WHITE, WHITE, 0, 0]]);
   A.rock = [rock(1), rock(8.3)];
-  A.cabin = { 1: cabin(true), 0: cabin(false) }; A.lantern = { 1: lantern(true), 0: lantern(false) }; A.tent = tent();
+  A.cabin = { 1: cabin(true), 0: cabin(false) }; A.lantern = { 1: lantern(true), 0: lantern(false) }; A.tent = tent(); A.hut = { 1: cabin(true, true), 0: cabin(false, true) }; A.stake = stake();
   A.cairn = build([[rock(3), '#9aa0a6', [0, .3, 0], [0, 0, 0], .75], [rock(5), '#8b9096', [.05, .95, 0], [0, 1, 0], .55], [rock(6), '#a4a9ae', [-.03, 1.45, 0], [0, 2, 0], .4], [rock(7), '#90959b', [0, 1.85, 0], [0, 3, 0], .26], [cyl(.03, .035, 3.4, 6), '#6a4a38', [.75, 1.7, -.2]]]);
   A.flag = new THREE.PlaneGeometry(1.3, .75, 14, 6).translate(.65, 0, 0);
   A.plank = rbox(.44, .12, 2.5); A.rail = build([[cyl(.05, .06, 1.1, 6), '#6e4a35', [0, .5, 0]]]);
@@ -113,27 +137,30 @@ const LIKES = {
   bush: [1, .5, .5, .35, 1], tall: [.9, .1, .4, .1, .6], low: [.6, .7, .4, 1, .7], bloom: [.4, .3, .3, .7, .8], laden: [1, .5, .5, .7, .8], fern: [1.4, .9, .7, .25, .1], juniper: [.3, 1.1, .1, .5, .7], berry: [.6, .5, .3, .6, .4], rosehip: [.6, .4, .3, .7, .5],
   dogwood: [.4, .3, 1.2, .7, .5], sapling: [.8, .1, .3, .2, .6], fir: [.9, .3, .1, .2, .7], heath: [.1, 1, 0, .9, 1], cushion: [0, 1.2, 0, .7, .5], spire: [.3, .4, .4, 1, .6], umbel: [.3, .2, .6, .9, .5], husk: [.4, .4, .6, 1, .7], sedge: [.1, .5, 1.5, .4, .4], dry: [.6, 1, .7, 1.4, 1], reed: [0, 0, 0, 0, 0],
 }, SMALL = new Set(['heath', 'cushion', 'sedge', 'dry', 'husk', 'umbel', 'spire', 'fern']);
-function World(e, L, R) {
+function World(e, L, R, start = 0) {
   assets();
-  const total = L * R, CW = 48, group = new THREE.Group(), chunks = new Map(), s = e.seed; let clock = 0;
+  const total = start + L * R, S = total / 3, CW = 48, group = new THREE.Group(), chunks = new Map(), s = e.seed; let clock = 0;
   const T = x => 9 * Math.sin(x * .0125 + s) + 4.2 * Math.sin(x * .029 + s * 2) - (9 * Math.sin(s) + 4.2 * Math.sin(s * 2));
-  const Y = x => { const b = sm(15, 120, x) * (1 - sm(total - 160, total - 60, x)); return 2.4 + (e.sea ? Math.max(0, x) * .045 * sm(0, L * .7, x) : x * .045) + b * (2.1 * Math.sin(x * .021 + s) + .9 * Math.sin(x * .047)) + 6 * sm(total - 70, total, x) - Math.pow(Math.max(0, x - total - 5), 1.2) * .3; };
+  const Y = x => { const b = sm(15, 120, x) * (1 - sm(total - 160, total - 60, x)); return 2.4 + (e.sea ? Math.max(0, x) * .045 * sm(0, S * .7, x) : x * .045) + b * (2.1 * Math.sin(x * .021 + s) + .9 * Math.sin(x * .047)) + 6 * sm(total - 70, total, x) - Math.pow(Math.max(0, x - total - 5), 1.2) * .3; };
   const cells = new Map(), camps = [];
   const put = (o, k, x, d, ry = 0, sc = 1) => o.items.push({ k, x, z: T(x) + d, ry, sc });
   const flat = (o, x, d, r, dy = 0) => o.flats.push({ x, z: T(x) + d, r, y: Y(x) + dy });
-  function house(o, x, d, ry, sc) { flat(o, x - Math.sin(ry) * 3 * sc, d - Math.cos(ry) * 3 * sc, 4.3 * sc, d < -14 ? -d * .05 : 0); put(o, 'cabin', x, d, ry, sc); if (e.ice) o.mounds.push({ x: x - Math.sin(ry) * 5 * sc, z: T(x) + d - Math.cos(ry) * 5 * sc, fx: x, fz: T(x) + d, nx: Math.sin(ry), nz: Math.cos(ry), h: 3.5 * sc, r: 4.6 * sc }); }
+  function house(o, x, d, ry, sc, kind = 'cabin') { flat(o, x - Math.sin(ry) * 3 * sc, d - Math.cos(ry) * 3 * sc, 4.3 * sc, d < -14 ? -d * .05 : 0); put(o, kind, x, d, ry, sc); if (e.ice) o.mounds.push({ x: x - Math.sin(ry) * 5 * sc, z: T(x) + d - Math.cos(ry) * 5 * sc, fx: x, fz: T(x) + d, nx: Math.sin(ry), nz: Math.cos(ry), h: 3.5 * sc, r: 4.6 * sc }); }
   for (let k = 0; k <= R; k++) {
-    const o = { x: k * L, k, camp: true, items: [], flats: [], mounds: [], lakes: [], rivers: [] }, x = o.x; camps.push(o);
-    if (k === 0) {
+    const o = { x: start + k * L, k, camp: true, top: k === R, fire: start + k * L + (k === R ? 1.05 : 4.85), items: [], flats: [], mounds: [], lakes: [], rivers: [] }, x = o.x; camps.push(o);
+    if (k === 0 && !start) {
       house(o, x + 6.5, -11, -.12, 1.25);
       if (e.id === 'winter') { house(o, x - 5.5, -23, .22, 1.2); house(o, x + 25, -21, -.35, 1.1); put(o, 'lantern', x - 7.2, -5.6); put(o, 'lantern', x + 16, -3.4); put(o, 'lantern', x + 31, -3.2); }
-      if (e.id === 'coast') { put(o, 'lantern', x + 11.5, -6); put(o, 'boat', x - 5.5, -9.5, .7); }
+      if (e.id === 'coast') { put(o, 'lantern', x + 11.5, -6); if (e.sea) put(o, 'boat', x - 5.5, -9.5, .7); }
       if (e.id === 'autumn') { o.lakes.push({ x: x - 15, z: T(x) - 25, rx: 21, rz: 11, y: Y(x) - 1.5 }); put(o, 'boat', x - 11, -14.2, 2.6); put(o, 'lantern', x - 2.4, -4.4); }
     } else {
-      flat(o, x, -5, 5, k === R ? 0 : .05); put(o, 'tent', x - 4.4, -7.4, .5);
-      if (k === R) { put(o, 'cairn', x + 5.6, -5.2); }
-      else { put(o, 'lantern', x + 6.5, -3.4); if (k % 2) o.lakes.push({ x: x + 9, z: T(x) - 27, rx: 27, rz: 13, y: Y(x) - 1.5 }); else house(o, x + 13, -13, -.3, 1.1); }
+      if (o.top) { flat(o, x, -5, 5); put(o, 'tent', x - 4.4, -7.4, .5); put(o, 'cairn', x + 5.6, -5.2); }
+      else {
+        o.hut = [x, HUT]; flat(o, x + 3, -5, 5.6, .05); house(o, x, HUT, 0, 1.15, 'hut'); put(o, 'lantern', x + 9.2, -3.6);
+        if (k % 2) o.lakes.push({ x: x + 21, z: T(x) - 30, rx: 27, rz: 13, y: Y(x) - 1.5 }); else house(o, x + 17, -14, -.3, 1.1);
+      }
     }
+    if (!o.top) for (let i = 0; i < 10; i++) put(o, 'stake', x + (k ? -12.5 : -4) + i * 2.6, 2.3 + .25 * Math.sin(i * 2.3), i * 1.7, .95 + .1 * Math.sin(i * 4.1));
   }
   const pick = (a, r) => a[Math.min(a.length - 1, r * a.length | 0)];
   function poi(i) {
@@ -158,7 +185,7 @@ function World(e, L, R) {
   }
   const riverX = (r, z) => r.x + 6 * Math.sin((z - r.zt) * .055 + r.ph) * sm(2, 18, Math.abs(z - r.zt)) + Math.min(0, z - r.zt) * -.12;
   const lakeE = (l, x, z) => Math.hypot((x - l.x) / l.rx, (z - l.z) / l.rz) + .13 * noise(x * .07 + 3, z * .07);
-  const seaM = (x, d, z) => e.sea ? (1 - sm(L * .42, L * .74, x)) * sm(12 + 4 * noise(x * .04, 2), 21 + 5 * noise(x * .04, 2), -d) : 0;
+  const seaM = (x, d, z) => e.sea ? (1 - sm(S * .42, S * .74, x)) * sm(12 + 4 * noise(x * .04, 2), 21 + 5 * noise(x * .04, 2), -d) : 0;
   function h(x, z) {
     const d = z - T(x), a = Math.abs(d), p = cl(x / total), y0 = Y(x), back = Math.max(0, -d - 7), open = sm(.955, 1, p);
     let y = y0 + fbm(x * .018, z * .018 + s) * e.roll * sm(5, 28, a) + noise(x * .062 + 9, z * .062) * 1.25 * sm(2.5, 10, a) + noise(x * .31, z * .31) * .13 * sm(.7, 2.4, a);
@@ -175,7 +202,8 @@ function World(e, L, R) {
   const blocked = (x, z, m = 1.5) => { const d = z - T(x); if (seaM(x, d, z) > .25) return true; for (const o of around(x)) { for (const f of o.flats) if (Math.hypot(x - f.x, z - f.z) < f.r * m) return true; for (const n of o.mounds) if (Math.hypot(x - n.x, z - n.z) < n.r * 1.05) return true; for (const l of o.lakes) if (lakeE(l, x, z) < 1.12) return true; for (const r of o.rivers) if (Math.abs(x - riverX(r, z)) < 4) return true; } return false; };
 
   const river = x => { let d = 1e9; for (const o of around(x)) for (const v of o.rivers) d = Math.min(d, Math.abs(v.x - x)); return d; };
-  const walk = (x, z) => river(x) < 6.75 && Math.abs(z - T(x)) < 1.3 ? Y(x) - .04 : h(x, z);
+  const porch = (x, z) => { for (const c of camps) if (c.hut && Math.abs(x - c.x) < 2.2) { const d = z - T(c.x) - HUT; return d < 2.6 && d > -.6 ? .17 * sm(2.42, 2.02, d) : 0; } return 0; };
+  const walk = (x, z) => river(x) < 6.75 && Math.abs(z - T(x)) < 1.3 ? Y(x) - .04 : h(x, z) + porch(x, z);
   const free = (x, z, r) => {
     for (let i = 0; i < 9; i++) { const a = i * .7854, m = i < 8 ? r * 1.09 : 0; if (blocked(x + Math.cos(a) * m, z + Math.sin(a) * m, 1.1)) return false; }
     for (let k = Math.floor((x - r - 3) / CW); k <= Math.floor((x + r + 3) / CW); k++) { const c = chunks.get(k); if (c) for (const o of c.ob) if (Math.hypot(x - o[0], z - o[1]) < r + o[2]) return false; }
@@ -222,9 +250,9 @@ function World(e, L, R) {
       rk[i & 1].push({ x: x - x0, y: h(x, z) - .1 * sc, z, ry: r() * 6, s: sc, c: e.rock, k: 1 + r() * .5 }); trees.push([x, z, sc * 1.1, d]); ob.push([x, z, sc * 1.15]);
     }
     yield; pn.forEach((a, i) => inst(G, (i < 3 ? A.pine : A.pineLo)[i % 3], A.m.tree, a, i < 3)); lf.forEach((a, i) => inst(G, (i < 3 ? A.leafy : A.leafyLo)[i % 3], A.m.leaf, a, i < 3)); rk.forEach((a, i) => inst(G, A.rock[i], A.m.prop, a)); yield;
-    for (const o of around(x0 + CW / 2)) for (const i of o.items) if (i.k !== 'cabin') ob.push([i.x, i.z, { tent: 2.2, boat: 1.9, cairn: 1.3 }[i.k] * i.sc || .3]);
+    for (const o of around(x0 + CW / 2)) for (const i of o.items) if (i.k !== 'cabin' && i.k !== 'hut') ob.push([i.x, i.z, { tent: 2.2, boat: 1.9, cairn: 1.3, stake: .16 }[i.k] * i.sc || .3]);
 
-    const cells = [0, 1, 2].map(() => [[], []]), camp = (x, d, m) => d > -9.5 - m && d < -1.5 && camps.some(k => k.k && Math.abs(k.x - x) < 6.3 + m);
+    const cells = [0, 1, 2].map(() => [[], []]), camp = (x, d, m) => d > -9.5 - m && d < -1.5 && camps.some(k => (k.k || start) && Math.abs(k.x + 1.5 - x) < 7.2 + m);
     const sow = (k, x, z, sc, tight = .8) => {
       const d = z - T(x), g = pick(A.grow[k.k][d < -17 || d > 12 ? 1 : 0], q()), R = g.R * .75; if (x < x0 || x >= x0 + CW) return; if (d > 0 && d < 9.5) sc = Math.min(sc, .86 / g.H); const Rs = R * sc;
       if (d > lane(x) - 1.1 - Rs && d < 1.05 + Rs || camp(x, d, Rs) || k.k !== 'reed' && blocked(x, z, 1.12)) return; for (const o of ob) { const a = x - o[0], b = z - o[1], m = Rs * tight + o[2]; if (a * a + b * b < m * m) return; }
@@ -301,18 +329,20 @@ function World(e, L, R) {
     const tg = new THREE.BufferGeometry(), set = (k, a, q) => tg.setAttribute(k, new THREE.BufferAttribute(a, q)); set('position', P, 3); set('normal', N, 3); set('color', C, 3); set('aD', aD, 1); set('aSn', aS, 1); set('aLn', aL, 2); tg.setIndex(I); tg.computeBoundingSphere(); own.push(tg);
     const tm = new THREE.Mesh(tg, A.m.ground); tm.receiveShadow = true; G.add(tm); yield;
     const m = A.m, surf = (P, dp, I) => { const g = geo(P, null, null, I); g.setAttribute('aDp', new THREE.Float32BufferAttribute(dp, 1)); g.computeBoundingSphere(); own.push(g); const w = new THREE.Mesh(g, m.water); w.renderOrder = 1; G.add(w); };
-    if (e.sea && x0 < L * .78) {
+    if (e.sea && x0 < S * .78) {
       const zs = []; D.forEach((d, j) => d < -6 && zs.push(j)); const P2 = [], dp = [], I2 = [], K = zs.length + 3;
       for (let i = 0; i <= NX; i += 2) for (let q = 0; q < K; q++) { const j = zs[q], ex = q >= zs.length, z = tx[i + 1] + (ex ? [-150, -260, -640][q - zs.length] : D[j]); P2.push(i * st, 0, z); dp.push(ex ? 9 : -Hh[(i + 1) * NJ + j + 1]); const a = i / 2 * K + q; if (i && q) I2.push(a - K - 1, a - 1, a, a - K - 1, a, a - K); }
       surf(P2, dp, I2);
     }
-    const it = { cabin: [], lantern: [], tent: [] };
+    const it = { cabin: [], lantern: [], tent: [], hut: [], stake: [] };
     for (const o of around(x0 + CW / 2)) {
       for (const q of o.items) if (q.x >= x0 && q.x < x0 + CW) {
         const y = h(q.x, q.z), w = { x: q.x - x0, y: y - .1, z: q.z, ry: q.ry, s: q.sc }, sn = Math.sin(q.ry), cs = Math.cos(q.ry), loc = (a, b, c1) => [q.x + (a * cs + c1 * sn) * q.sc, y + b * q.sc, q.z + (-a * sn + c1 * cs) * q.sc];
         if (it[q.k]) it[q.k].push(w);
         if (q.k === 'cabin') { const l = loc(0, .95, 2.3), cp = A.cabin[0].chimney; c.lights.push([...l, 4.2]); c.smokes.push(loc(...cp)); }
         if (q.k === 'lantern') c.lights.push([q.x, y + 2.7, q.z + .1, 3.4]);
+        if (q.k === 'stake') { w.i = o.items.filter(v => v.k === 'stake').indexOf(q); c.lights.push([q.x, y + .72 * q.sc, q.z + .1, 1.05, w.i]); }
+        if (q.k === 'hut') { c.lights.push([...loc(.8, 1.95, .9), 3], [...loc(-1.1, 1.3, 1.5), 1.6]); c.smokes.push(loc(...A.hut[0].chimney)); const d = new THREE.Mesh(A.hut[0].door, A.m.prop); d.position.set(w.x - .56 * q.sc, w.y, w.z - .02); d.scale.setScalar(q.sc); d.castShadow = d.receiveShadow = true; G.add(d); o.door = d; }
         if (q.k === 'tent') c.lights.push([...loc(.2, .7, 2.2), 1.3]);
         if (q.k === 'cairn') { inst(G, A.cairn, m.prop, [w]); const f = new THREE.Mesh(A.flag, flagMat); f.position.set(w.x + .75, y + 2.95, w.z - .2); G.add(f); }
         if (q.k === 'boat') { if (!A.boat) { const g = new THREE.SphereGeometry(1, 26, 10, 0, 6.2832, Math.PI / 2, Math.PI / 2); g.scale(1.7, .62, .66); A.boat = build([[g, '#a8553a'], [rbox(.3, .07, 1.2), '#d8b98a', [.4, -.12, 0]], [rbox(.3, .07, 1.1), '#d8b98a', [-.6, -.12, 0]], [tor(1, .04), '#e8d8b8', [0, 0, 0], [Math.PI / 2, 0, 0], [1.72, .68, 1]]]); } const b = new THREE.Mesh(A.boat, A.boatM || (A.boatM = mat('', { side: THREE.DoubleSide }))); b.position.set(w.x, y + .5, w.z); b.rotation.set(.12, q.ry, .1); b.castShadow = true; G.add(b); }
@@ -329,6 +359,8 @@ function World(e, L, R) {
       }
     }
     const pf = e.ice ? 1 : 0; for (const k of ['cabin', 'lantern']) { inst(G, A[k][pf].body, m.prop, it[k]); inst(G, A[k][pf].glass, m.glass, it[k], false); } inst(G, A.cabin[pf].ember, m.glass, it.cabin, false); inst(G, A.tent.body, m.prop, it.tent); inst(G, A.tent.glass, m.glass, it.tent, false);
+    inst(G, A.hut[pf].body, m.prop, it.hut); inst(G, A.hut[pf].glass, m.glass, it.hut, false); inst(G, A.hut[pf].ember, m.glass, it.hut, false);
+    if (it.stake.length) { inst(G, A.stake.body, m.prop, it.stake); const g = A.stake.glass.clone(); g.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(it.stake.map(q => q.i)), 1)); own.push(g); inst(G, g, stakeMat, it.stake, false); }
   }
   const drop = c => { c.gen = null; c.G.removeFromParent(); c.own.forEach(g => g.dispose()); c.G.traverse(o => o.isInstancedMesh && o.dispose()); };
   const grow = (c, until) => { while (c.gen) if (c.gen.next().done) { c.gen = null; group.add(c.G); } else if (performance.now() > until) return; };
@@ -344,7 +376,7 @@ function World(e, L, R) {
   const clouds = new THREE.Mesh(new THREE.PlaneGeometry(760, 420, 150, 90).rotateX(-Math.PI / 2), cloudMat); clouds.frustumCulled = false; clouds.renderOrder = 2; clouds.visible = false; group.add(clouds);
   U.uPath.value.set(e.path); U.uRock.value.set(e.rock); U.uShal.value.set(e.water[0]); U.uDeep.value.set(e.water[1]); U.uIce.value = e.ice;
   const api = {
-    e, L, R, total, group, T, Y, h, walk, lane, river, free, camps, chunks, blocked,
+    e, L, R, S, start, total, group, T, Y, h, walk, lane, river, free, camps, chunks, blocked,
     update(hx, cam) {
       const at = d => Math.floor((hx + d) / CW), a = at(-88), b = at(125), far = at(170), p = cl(hx / total), dt = cl(U.uT.value - clock, 0, 1); clock = U.uT.value;
       for (const [k, c] of chunks) if (k < a - 1 || k > far + 1) { drop(c); chunks.delete(k); }

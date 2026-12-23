@@ -53,14 +53,14 @@ const Traffic = (() => {
 
   const fr = new THREE.Frustum(), pm = new Matrix4(), ball = new THREE.Sphere();
   const seen = (x, d, r) => { ball.center.set(x, W.Y(x) + 1, W.T(x) + d); ball.radius = r; return fr.intersectsSphere(ball); };
-  const edge = (side, r) => { let q = 5; while (q < 88 && (seen(H.x + side * q, -1, r) || seen(H.x + side * (q + 4), -1, r))) q++; return q; };
+  const edge = (side, r) => { let q = Math.min(80, Math.max(5, Math.round(25 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect + 2 * side + r))); while (q < 88 && (seen(H.x + side * q, -1, r) || seen(H.x + side * (q + 4), -1, r))) q++; return q; };
 
-  const rest = () => { const a = hk.act; return a.dur === Infinity ? T0.brk ? T0.left - (T0.last ? 0 : 15) : 0 : T0.focus ? Math.min(a.dur - a.t, T0.run ? T0.left : 1e9) : 0; };
+  const rest = () => { const a = hk.act; return a.dur === Infinity ? T0.brk ? T0.left - (T0.stay ? 0 : 15) : 0 : T0.focus ? Math.min(a.dur - a.t, T0.run ? T0.left : 1e9) : 0; };
   const sits = () => !!hk.act && hk.act.st > 0 && hk.act.st < 3;
-  const steady = () => hk.act ? sits() ? rest() : 0 : T0.idle ? 1e9 : T0.brk ? T0.left > 25 ? 0 : 1e9 : ((T0.round + 1) * W.L - hk.x) / TOP;
+  const steady = () => hk.act ? sits() ? rest() : 0 : T0.idle ? 1e9 : T0.brk ? T0.left > 25 ? 0 : 1e9 : (T0.camp - hk.x) / TOP;
   const X = { on: false, x: 0, out: false, wait: 0 };
   function crossing() {
-    const a = hk.act, camp = (T0.round + 1) * W.L; X.on = false;
+    const a = hk.act, camp = T0.camp + (T0.kind === 'stars' && T0.brk ? 3.8 : 0); X.on = false;
     if (a) { X.x = a.x; X.out = a.st === 0; X.wait = a.st === 0 || a.st === 9 ? 0 : a.st === 3 ? Math.max(0, 1.6 - a.k) : rest() + 1.6; X.on = X.wait < 9; }
     else if (camp - hk.x < 6 && (T0.brk ? T0.left > 25 : T0.focus && T0.run)) { X.on = X.out = true; X.x = camp; X.wait = Math.max(0, camp - hk.x) / PACE; }
   }
@@ -255,7 +255,7 @@ const Traffic = (() => {
     kinds, near: null,
     init(o) { ({ scene, cam, say, snd } = o); },
     world(w) {
-      api.clear(); W = w; rivers = []; for (let x = -90; x < w.total + 90; x += 20) { const a = w.river(x), r = w.river(x + 1) < a ? x + a : x - a; if (a < 80 && !rivers.some(q => Math.abs(q - r) < 1)) rivers.push(r); }
+      api.clear(); W = w; rivers = []; for (let x = w.start - 90; x < Math.min(w.total, w.start + w.R * w.L) + 90; x += 20) { const a = w.river(x), r = w.river(x + 1) < a ? x + a : x - a; if (a < 80 && !rivers.some(q => Math.abs(q - r) < 1)) rivers.push(r); }
       S.ground = SH.ground = SV.ground = w.walk; was = null; calm = some(25, 60); H.x = 0;
       if (env !== w.e.id || tier !== Q.tier) { for (const k in stock) { stock[k].forEach(drop); stock[k].length = 0; } env = w.e.id; tier = Q.tier; plan = null; }
       const t = performance.now(); for (let k = missing(); k && performance.now() - t + (cost[k] || 45) < 230; k = missing()) make(k);
@@ -264,7 +264,7 @@ const Traffic = (() => {
     force(kind, h, t) {
       if (!W || asked.includes(kind)) return !!W; hk = h; T0 = t; const far = W.total - hk.x, ride = kind === 'rider' || kind === 'coach'; if (list.length > 1 || far < 45 || ride && hk.x + 60 > W.total * .82 || kind === 'group' && list.some(E => E.kind === 'group')) return false; asked.push(kind); tryT = 0; return true;
     },
-    get busy() { return list.some(E => E.kind !== 'group' && E.who.some(f => { const a = (H.x - f.x) * f.dir; return a > -f.len - 2 && (E.ride || a < 5); })); },
+    get busy() { return list.some(E => E.kind !== 'group' && E.who.some(f => { const a = (H.x - f.x) * f.dir; return a > -f.len - 2 && a < (E.ride ? 34 : 5); })); },
     step(dt, h, t, l) {
       if (!W) return; hk = h; T0 = t; lv = l; fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const n = Math.ceil(dt / .1), q = dt / n, x0 = list.length ? H.x : hk.x, d0 = H.d, d1 = hk.off * -4.9; H.v = hk.act ? 0 : hk.v; crossing(); S.wind = SH.wind = U.uWind.value;
       glow += (Math.max(sm(.25, .6, lv.night), sm(.35, .75, Math.max(lv.rain, lv.snow, lv.mist * .8))) - glow) * ease(.9, dt); flame.color.setRGB(.1 + 8 * glow, .07 + 4.2 * glow, .05 + 1.4 * glow);
