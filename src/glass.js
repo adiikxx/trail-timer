@@ -1,6 +1,6 @@
 'use strict';
 const Glass = (() => {
-  const N = 12, PAD = 48, body = document.body, v4 = n => Array.from({ length: n }, () => new Vector4());
+  const N = 13, PAD = 48, body = document.body, v4 = n => Array.from({ length: n }, () => new Vector4());
   const GU = { ...PU, uBox: uni(v4(N)), uOpt: uni(v4(N)), uDrop: uni(v4(2)), uLift: uni(0), uSolid: uni(0), uSunD: uni(new Vector2(0, 1)), uGlint: uni(new Color()), uSky: uni(new Color()), uPtr: uni(new Vector3()), uDpx: uni(1) };
   const BUTTON = 0, BAR = 1, MILK = 2, PANEL = 3;
   const G_PIECE = `flat varying vec4 vB,vO;flat varying float vUnder;varying float vDark;varying vec2 vP;uniform vec4 uDrop[2];uniform float uLift,uDpx,uSolid;uniform vec2 uSunD;uniform vec3 uGlint,uSky,uPtr;

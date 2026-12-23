@@ -9,7 +9,12 @@ const Journal = (() => {
   const open = () => db || (db = new Promise(done => { try { const q = indexedDB.open('trail-timer', 1); q.onupgradeneeded = () => q.result.createObjectStore('cards'); q.onsuccess = () => done(q.result); q.onerror = q.onblocked = () => done(null); } catch (e) { done(null); } }));
   const store = (mode, f) => open().then(d => d && new Promise(done => { try { const q = f(d.transaction('cards', mode).objectStore('cards')); q.onsuccess = () => done(q.result); q.onerror = () => done(null); } catch (e) { done(null); } }));
   return {
-    get list() { return list; }, day,
+    get list() { return list; }, get days() { return days; }, day, blob: id => store('readonly', s => s.get(id)).then(b => b instanceof Blob ? b : null),
+    async merge(v, pics) {
+      const mine = new Set(list.map(c => c.id)), more = (Array.isArray(v.list) ? v.list : []).slice(0, MAX * 2).map(clean).filter(c => c && !mine.has(c.id) && mine.add(c.id)), sum = {}; list = [...list, ...more].sort((a, b) => b.t - a.t); for (const old of list.splice(MAX)) this.drop(old.id);
+      for (const c of list) { const s = sum[day(c.t)] ||= [0, 0]; s[0]++; s[1] += c.min; } const past = v.days && typeof v.days === 'object' ? v.days : {}; for (const k of new Set([...Object.keys(past), ...Object.keys(sum)])) if (/^\d{4}-\d\d-\d\d$/.test(k)) { const a = days[k] || [0, 0], b = Array.isArray(past[k]) ? past[k] : [0, 0], c = sum[k] || [0, 0]; days[k] = [Math.max(a[0], num(b[0], 0, 99) | 0, c[0]), Math.max(a[1], num(b[1], 0, 1440), Math.min(1440, c[1]))]; }
+      save(); for (const c of list) if (Object.hasOwn(pics, c.id) && !(await this.blob(c.id))) { pics[c.id] && await store('readwrite', s => s.put(pics[c.id], c.id)); } return more.filter(c => list.includes(c)).length;
+    },
     today(t) { return days[day(t)] || [0, 0]; }, get total() { let m = 0; for (const k in days) m += days[k][1]; return m; },
     log(min, t = Date.now()) { const k = day(t), d = days[k] || (days[k] = [0, 0]); d[0]++; d[1] += min; save(); },
     add(card, canvas) {

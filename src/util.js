@@ -1,6 +1,6 @@
 'use strict';
 const { Color, Vector2, Vector3, Vector4, Matrix4, Quaternion, Euler } = THREE;
-const PACE = .7, STRIDE = 1.08;
+const PACE = .7, STRIDE = 1.08, HEARTH = .8, LOG = 1.25, KNEEL = 1 - .78 / 4.9;
 const TIERS = {
   low: { px: 1.2, taps: 28, shadow: 2048, ao: 0, rays: 0, grass: .55, people: 5, still: 30 },
   medium: { px: 1.9, taps: 40, shadow: 2048, ao: 0, rays: 0, grass: 1, people: 7, still: 30 },

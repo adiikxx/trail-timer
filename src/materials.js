@@ -2,7 +2,7 @@
 const uni = v => ({ value: v }), NG = 12;
 const U = {
   uT: uni(0), uWind: uni(.3), uSnow: uni(0), uBase: uni(0), uWet: uni(0), uFog: uni(.01), uMist: uni(0), uGround: uni(0), uHor: uni(new Color()), uMid: uni(new Color()), uZen: uni(new Color()),
-  uSunC: uni(new Color()), uSun: uni(new Vector3(0, 1, 0)), uHx: uni(0), uGold: uni(1), uLit: uni(1), uPrint: uni(0), uPath: uni(new Color()), uRock: uni(new Color()),
+  uSunC: uni(new Color()), uSun: uni(new Vector3(0, 1, 0)), uHx: uni(0), uGold: uni(1), uLit: uni(1), uTk: uni(null), uTw: uni(new THREE.Vector4(0, 0, 0, .02)), uPath: uni(new Color()), uRock: uni(new Color()),
   uGl: uni(Array.from({ length: NG }, () => new Vector4(0, -99, 0, 0))), uGc: uni(Array.from({ length: NG }, () => new Color('#ffa24d'))),
   uLp: uni(new Vector3()), uLd: uni(new Vector3(1, 0, 0)), uLi: uni(0), uAmb: uni(new Color()), uAurora: uni(0), uStar: uni(new Vector4(0, 0, 0, 0)), uNight: uni(0), uShal: uni(new Color()), uDeep: uni(new Color()), uIce: uni(0),
   uRain: uni(0), uPud: uni(0), uLamps: uni(0), uGust: uni(0), uBare: uni(new Vector4(0, 0, 0, 0)),
@@ -81,27 +81,26 @@ transformed+=sw;` : ''}
 vW=w0.xyz;${has('ground') ? 'vD=aD;vSn=aSn;vLn=aLn;' : ''}${has('leaf') ? 'vGl=glow(vW,inverseTransformDirection(vNormal,viewMatrix));vFg.rgb=fogit(vec3(0.),vW);vFg.a=fogit(vec3(1.),vW).g-vFg.g;' : ''}${x.vm || ''}`);
     if (has('sway')) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=wR;');
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vW;uniform float uT,uSnow,uBase,uWet,uHx,uGold,uPrint;uniform vec3 uPath,uRock;${has('ground') ? 'varying float vD,vSn;varying vec2 vLn;' : ''}${has('leaf') ? 'varying vec3 vGl;varying vec4 vFg;' : ''}${G_NOISE}${G_SKY}${G_GLOW}vec3 gN;vec3 gold;${x.fd || ''}`)
+varying vec3 vW;uniform float uT,uSnow,uBase,uWet,uHx,uGold;uniform vec3 uPath,uRock;${has('ground') ? 'uniform sampler2D uTk;uniform vec4 uTw;' : ''}${has('ground') ? 'varying float vD,vSn;varying vec2 vLn;' : ''}${has('leaf') ? 'varying vec3 vGl;varying vec4 vFg;' : ''}${G_NOISE}${G_SKY}${G_GLOW}vec3 gN;vec3 gold;${has('ground') ? 'vec2 tn;' : ''}${x.fd || ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 gN=inverseTransformDirection(normalize(vNormal)${has('leaf') || has('ground') ? '' : '*(gl_FrontFacing?1.:-1.)'},viewMatrix);gold=vec3(0.);
 ${has('ground') ? `float nz=vn(vW*.9),n2=vn(vW*5.),ad=abs(vD+(nz-.5)*.35);
 float pathM=1.-smoothstep(.5,.95,ad),stp=smoothstep(.80,.62,gN.y+(nz-.5)*.16);
 vec3 bare=mix(diffuseColor.rgb*(.82+.36*n2),uRock*(.6+.7*vn(vW*vec3(.7,2.6,.7))),stp);
-float sn=clamp(vSn+uSnow*1.3-stp*.85-(nz-.5)*.7*(1.-vSn)*(1.-uSnow),0.,1.);sn=smoothstep(.25,.75,sn);
+float sa=max(0.,-vSn),v0=max(0.,vSn),sn=clamp(v0+uSnow*1.3-stp*.85-(nz-.5)*.7*(1.-v0)*(1.-uSnow),0.,1.);sn=smoothstep(.25,.75,sn);
 vec3 snowC=vec3(.80,.90,.96)*(.93+.1*nz);
 float ld=vLn.x+(nz-.5)*.14,ru=abs(ld)-.5,wr=vLn.y*(1.-pathM),rut=smoothstep(.23,.09,abs(ru)+(n2-.5)*.12)*wr,gro=exp(-ru*ru*62.)*wr,dg=ru*gro*sign(ld)*mix(2.6,5.5,sn);
-bare=mix(bare,uPath*(.55+.4*n2),max(rut*.9,smoothstep(1.05,.3,abs(ld))*.28*wr));bare=mix(bare,uPath*(.75+.4*n2),pathM);
+bare=mix(bare,uPath*(.55+.4*n2),max(rut*.9,smoothstep(1.05,.3,abs(ld))*.28*wr));bare=mix(bare,mix(uPath,vec3(.40,.265,.14),min(1.,sa*2.2))*(.75+.4*n2)*(1.-.22*sa),pathM*(1.-.35*min(1.,sa*2.2)));
 snowC=mix(snowC,vec3(.62,.76,.85),gro*.62+smoothstep(.36,.16,abs(ld))*wr*.22*smoothstep(.35,.7,n2));snowC=mix(snowC,vec3(.60,.74,.82)*(.9+.2*n2),pathM*.75);
 float walked=smoothstep(.0,-.5,vW.x-uHx+.35);
-vec2 fp=vec2(fract(vW.x/${STRIDE})-.25,vD-.10);vec2 fq=vec2(fract(vW.x/${STRIDE}+.5)-.25,vD+.10);
-float foot=max(smoothstep(1.,.55,length(fp*vec2(7.,15.))),smoothstep(1.,.55,length(fq*vec2(7.,15.))))*walked;
-snowC*=1.-foot*.38;bare*=1.-foot*.22*(1.-stp);
+vec4 tk=vec4(0.);if(abs(vD)<5.5&&vW.x>uTw.x&&vW.x<uTw.y){vec2 tu=vec2(vW.x/40.96,vW.z/20.48);vec2 t0=texture2D(uTk,tu).rg;float w=smoothstep(0.,4.,vW.x-uTw.x)*smoothstep(0.,3.,uTw.y-vW.x)*(1.-.85*uTw.z*smoothstep(16.,0.,vW.x-uTw.x));tk=vec4(t0,texture2D(uTk,tu+vec2(uTw.w/40.96,0.)).r-t0.r,texture2D(uTk,tu+vec2(0.,uTw.w/20.48)).r-t0.r)*w;}
+snowC=mix(snowC,vec3(.27,.43,.60),tk.x*.86)+tk.y*.05;float damp=max(sa,uWet*.7);bare*=1.-tk.x*(.2+.42*damp)*(1.-stp);bare*=1.+tk.y*.12*damp;tn=tk.zw*mix(.35+1.5*damp,2.3,sn)*(1.-stp);
 diffuseColor.rgb=mix(bare*(1.-.42*uWet),snowC,sn);
 float sp=step(.988,h31(floor(vW*26.)))*sn*smoothstep(30.,8.,distance(vW,cameraPosition));gold+=uSunC*sp*.55*step(.3,fract(uT*.21+h31(floor(vW*26.)+3.)));
 float line=exp(-vD*vD*330.)*1.5+exp(-vD*vD*5.7)*.24;
 float fade=exp((vW.x-uHx)*.012);float ln=line*walked*(.4+.6*fade)*(.86+.14*sin(vW.x*.8-uT*1.6));diffuseColor.rgb*=1.-.8*min(1.,ln);gold+=vec3(1.,.56,.11)*ln*uGold;` : has('bare') ? '' : `float sn=smoothstep(${has('sway') ? '.60,.98' : '.34,.72'},gN.y+(vn(vW*${has('sway') ? '2.3' : '3.1'})-.5)*${has('sway') ? '.55' : '.42'})*clamp(max(uBase,uSnow),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.25*uWet),vec3(.82,.91,.97),sn);`}${x.fc || ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-${has('ground') ? 'normal=normalize(normal-(viewMatrix*vec4(0.,0.,dg,0.)).xyz);' : ''}${x.fn || ''}`)
+${has('ground') ? 'normal=normalize(normal-(viewMatrix*vec4(0.,0.,dg,0.)).xyz+(viewMatrix*vec4(tn.x,0.,tn.y,0.)).xyz);' : ''}${x.fn || ''}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
 gl_FragColor.rgb+=diffuseColor.rgb*${has('leaf') ? 'vGl' : 'glow(vW,gN)'}+gold;${x.fe || ''}
 ${has('leaf') ? 'gl_FragColor.rgb+=diffuseColor.rgb*uSunC*pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.)*.5;' : ''}

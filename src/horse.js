@@ -268,7 +268,7 @@ c*=(.86+.28*f)*mix(.3,1.,vK.r);hR=mix(.62,.45,hoof);if(vK.g>1.5){c=vec3(.012,.00
         if (l.down && l.want && ph < .96 && (ph > duty || ph > .12 && l.back > far)) raise(l, ph, G);
         if (!l.down) {
           const u = l.u = ph < l.at ? 1 : (ph - l.at) / (1 - l.at); aim(l, x, z, a, f ? ((u < 1 ? 1 - ph : -ph) + (moving ? duty / 2 : 0)) / f : 0); l.Z.y = g(l.Z.x, l.Z.z); if (u > .5 && !l.seen) slopes(l, g);
-          if (u >= 1) { put(l, g); if (h.onHoof) h.onHoof(l.i, l.T.x, l.T.z); }
+          if (u >= 1) { put(l, g); if (h.onHoof) h.onHoof(l.i, l.T.x, l.T.z, l.yaw); }
           else { const e = u * u * (3 - 2 * u), H = l.f ? mix(.05 + .02 * v, .13, G) : mix(.035 + .015 * v, .085, G); l.T.lerpVectors(l.A, l.Z, e); l.p = TIP[l.k](u, G) + l.p0 * (1 - sm(0, .5, u)); l.T.y = Math.max(l.T.y, g(l.T.x, l.T.z)) + 5.38 * H * u * Math.pow(1 - u, 1.5) + Math.max(0, -Math.sin(l.p)) * l.len; l.yaw = mix(l.yA, l.yZ, e); l.sf = mix(l.fA, l.fZ, e); l.ss = mix(l.sA, l.sZ, e); l.knee = l.f ? KNEE(u, G) + l.k0 * (1 - sm(0, .5, u)) : 0; l.load = 0; }
         }
         if (l.down) { const q = cl(ph / duty), k = l.go * act; l.p = TIP[l.k](0, G) * Math.pow(cl((q - mix(.74, .64, G)) / mix(.26, .36, G)), 2.2) * k; l.knee = l.f ? KNEE(0, G) * sm(.9, 1, q) * k : 0; l.load = mix(.14, .34, G) * Math.sin(Math.PI * q) * k; }

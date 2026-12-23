@@ -1,6 +1,42 @@
 # Changelog
 
-All five versions were made on 23 December 2026. The newest one comes first.
+Versions 1 to 5 were made on 23 December 2026, and version 6 in the night after. The newest one comes first.
+
+## 6.0.0
+
+**Sticky notes**
+
+- Notes for tasks and thoughts lie at the bottom left. A small button there, or the switch under Session, turns them on or off.
+- They use a handwritten font, and you can write bold, italic, underlined, struck through, larger or highlighted.
+- There are bullet points, numbered lists and tick boxes, up to eight notes and five paper colours.
+- The key N catches a thought while you walk. It waits for you in the break.
+
+**Along the trail**
+
+- A steam train with lit windows crosses a stone viaduct in the distance. Every region has its own line, with tunnels on both sides.
+- Other hikers come over to your campfire, or already sit at one and make room. The hut stays a place to be alone.
+- A passing rider sometimes stops and offers a lift. The hiker rides along for one or two minutes, and the dog runs beside the horse.
+- Hiker, dog and horses leave footprints in the snow and on the damp beach path.
+
+**Breaks**
+
+- You choose the hot drink under Session: tea, cocoa or coffee.
+- A shelf in the hut holds one small souvenir from every region you visited.
+
+**Journey and journal**
+
+- The Journey panel saves everything to a file and loads it on another computer. Loading adds to what is already there.
+- The journal has a look back at the last week, without scores or streaks.
+
+**Online page**
+
+- The browser keeps the files of the page, so it opens faster after the first visit and works without internet.
+- A new version loads in the background and opens by itself, but never while you are in the middle of something.
+
+**Fixes**
+
+- The hiker stops and starts with clean steps and no longer slides or jerks.
+- The hiker lifts the arm once, in one calm movement, to shield the eyes.
 
 ## 5.0.0
 

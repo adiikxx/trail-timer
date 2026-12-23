@@ -1,6 +1,6 @@
 'use strict';
 const Snd = (() => {
-  let c, bus = {}, loops = {}, buf = {}, rev, env = 'winter', cues = [], nextChord = 0, chordN = 0, nextBird = 0, nextCrackle = 0, nextCricket = 0, nextOwl = 0, nextDrop = 0, coach = null;
+  let c, bus = {}, loops = {}, buf = {}, rev, env = 'winter', cues = [], nextChord = 0, chordN = 0, nextBird = 0, nextCrackle = 0, nextCricket = 0, nextOwl = 0, nextDrop = 0, coach = null, rails = null, clack = 0;
   const vol = { rain: .7, wind: .7, fire: .7, water: .7, steps: .6, life: .65, noise: .35, music: .45, bell: .8 }, keep = { rain: false, fire: false, water: false }, OUT = ['rain', 'wind', 'water', 'life'], AREA = { wind: 'wind', gust: 'wind', air: 'wind', rain: 'rain', rainLow: 'rain', fire: 'fire', hiss: 'fire', sea: 'water', surf: 'water', stream: 'water', brook: 'water' };
   const rnd = (a, b) => a + Math.random() * (b - a), mid = n => 440 * Math.pow(2, (n - 69) / 12);
   const gain = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
@@ -15,7 +15,7 @@ const Snd = (() => {
   const play = (b, to, loop, at = 0, off = 0, dur) => { const s = c.createBufferSource(); s.buffer = b; s.loop = loop; s.connect(to); dur ? s.start(at, off, dur) : s.start(at, off); return s; };
   const loop = (key, b, chain) => { const g = gain(0, bus[AREA[key]]); let to = g; for (const [t, f, q] of chain.slice().reverse()) to = filt(t, f, q, to); play(buf[b], to, true, 0, Math.random() * 5); loops[key] = { g, f: to }; };
   function build(ctx) {
-    c = ctx; buf = { brown: noiseBuf('brown', 14), pink: noiseBuf('pink', 11), white: noiseBuf('white', 7) }; loops = {}; coach = null; nextChord = nextBird = nextCrackle = nextCricket = nextOwl = nextDrop = 0;
+    c = ctx; buf = { brown: noiseBuf('brown', 14), pink: noiseBuf('pink', 11), white: noiseBuf('white', 7) }; loops = {}; coach = rails = null; nextChord = nextBird = nextCrackle = nextCricket = nextOwl = nextDrop = 0;
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 8; lim.attack.value = .004; lim.release.value = .3; bus.master = gain(0, lim); lim.connect(c.destination); bus.master.gain.setTargetAtTime(.9, c.currentTime, .8);
     const n = c.sampleRate * 4.5 | 0, ir = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const k = i / n; lp += (Math.random() * 2 - 1 - lp) * mix(.55, .08, k); d[i] = lp * Math.pow(1 - k, 2.6); } } rev = c.createConvolver(); rev.buffer = ir; rev.connect(gain(.55, bus.master));
     bus.air = gain(1, bus.master); bus.out = filt('lowpass', 18000, .3, bus.air); for (const k in vol) bus[k] = gain(vol[k], OUT.includes(k) ? bus.out : bus.master); bus.cue = gain(.8, bus.master); bus.wet = gain(.5, rev); bus.wetN = gain(.35, rev); bus.mw = gain(vol.music, bus.wet); bus.nw = gain(vol.life, bus.wetN); bus.bw = gain(vol.bell, rev);
@@ -49,6 +49,11 @@ const Snd = (() => {
     step(p, t) { const k = near(p) * .55, o = side(p); p.snow ? burst('white', rnd(1500, 2300), .9, .05 * k, .11, o, t, 'bandpass', .018) : burst('pink', rnd(190, 300), .9, .2 * k, .08, o, t); },
     hoof(p, t) { const k = near(p) * (p.v > 1.7 ? 1.2 : .9), o = side(p); if (p.snow) { burst('pink', rnd(120, 170), .8, .42 * k, .12, o, t, 'bandpass', .006); burst('white', rnd(900, 1500), .8, .035 * k, .1, o, t + .01, 'bandpass', .012); } else { burst('pink', rnd(150, 210), 1.1, .5 * k, .09, o, t, 'bandpass', .001); burst('white', rnd(700, 1050), 3, .12 * k, .045, o, t); } },
     bells(p, t) { const k = near(p), o = side(p); o.connect(bus.nw); for (let i = 0; i < 3; i++) { const f = [2093, 2349, 2637, 3136][Math.random() * 4 | 0] * rnd(.996, 1.004), at = t + i * rnd(.012, .045); tone('sine', f, .011 * k, .001, .34, o, at); tone('sine', f * 2.76, .004 * k, .001, .12, o, at); } },
+    whistle(p, t) { const o = c.createStereoPanner(); o.pan.value = Math.max(-.7, Math.min(.7, p.dx / 110)); o.connect(bus.life); for (const [d, l] of [[.1, .5], [.85, 1.5]]) for (const f of [415, 523, 622]) { tone('triangle', f * .97, .011, .14, l, o, t + d, f, bus.wetN); tone('sine', f, .013, .1, l, o, t + d, f * .985, bus.wetN); } },
+    train(p, t) {
+      if (!rails) { const o = c.createStereoPanner(), g = gain(0, o), f = filt('lowpass', 230, .5, g); o.connect(bus.life); play(buf.pink, f, true, 0, Math.random() * 5); rails = { o, g, f }; }
+      const k = 1 / (1 + (p.dx / 85) ** 2); ramp(rails.o.pan, Math.max(-.7, Math.min(.7, p.dx / 110)), .2); rails.g.gain.cancelScheduledValues(t); ramp(rails.g.gain, .065 * k, .5); rails.g.gain.setTargetAtTime(0, t + .5, .8); if (Math.floor(t * 1.45) !== clack) { clack = Math.floor(t * 1.45); for (const d of [0, .11]) burst('pink', 300, 1.6, .035 * k, .07, rails.o, t + d); }
+    },
     snort(p, t) { const k = near(p), o = side(p); for (let i = 0; i < 5; i++) burst('pink', rnd(480, 760), 1.1, .16 * k * (1 - i * .15), .075, o, t + i * .052, 'bandpass', .012); burst('white', 1500, .5, .05 * k, .38, o, t, 'bandpass', .05); },
     hello(p, t) { const k = near(p), o = side(p, bus.life); tone('triangle', 523, .02 * k, .03, .22, o, t, 587, bus.wetN); tone('triangle', 659, .022 * k, .03, .4, o, t + .2, 622, bus.wetN); },
     coach(p, t) {

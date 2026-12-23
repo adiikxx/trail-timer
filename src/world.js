@@ -146,13 +146,13 @@ function World(e, L, R, start = 0) {
   const total = start + L * R, S = total / 3, CW = 48, group = new THREE.Group(), chunks = new Map(), s = e.seed; let clock = 0;
   const T = x => 9 * Math.sin(x * .0125 + s) + 4.2 * Math.sin(x * .029 + s * 2) - (9 * Math.sin(s) + 4.2 * Math.sin(s * 2));
   const Y = x => { const b = sm(15, 120, x) * (1 - sm(total - 160, total - 60, x)); return 2.4 + (e.sea ? Math.max(0, x) * .045 * sm(0, S * .7, x) : x * .045) + b * (2.1 * Math.sin(x * .021 + s) + .9 * Math.sin(x * .047)) + 6 * sm(total - 70, total, x) - Math.pow(Math.max(0, x - total - 5), 1.2) * .3; };
-  const cells = new Map(), camps = [];
+  const cells = new Map(), camps = []; let rail = null;
   const put = (o, k, x, d, ry = 0, sc = 1) => o.items.push({ k, x, z: T(x) + d, ry, sc });
   const flat = (o, x, d, r, dy = 0) => o.flats.push({ x, z: T(x) + d, r, y: Y(x) + dy });
   const mark = (o, v, x, d, ry = 0, sc = 1, dy = 0) => { flat(o, x, d - 2.4 * sc, 4.6 * sc, dy); put(o, 'cabin', x, d, ry, sc); o.items[o.items.length - 1].v = v; }, MK = Homes.MARK[e.home] || {};
   function house(o, x, d, ry, sc, kind = 'cabin') { flat(o, x - Math.sin(ry) * 3 * sc, d - Math.cos(ry) * 3 * sc, 4.3 * sc, d < -14 ? -d * .05 : 0); put(o, kind, x, d, ry, sc); if (e.ice && e.home !== 'aurora') o.mounds.push({ x: x - Math.sin(ry) * 5 * sc, z: T(x) + d - Math.cos(ry) * 5 * sc, fx: x, fz: T(x) + d, nx: Math.sin(ry), nz: Math.cos(ry), h: 3.5 * sc, r: 4.6 * sc }); }
   for (let k = 0; k <= R; k++) {
-    const o = { x: start + k * L, k, camp: true, top: k === R, fire: start + k * L + (k === R ? 1.05 : 4.85), items: [], flats: [], mounds: [], lakes: [], rivers: [] }, x = o.x; camps.push(o);
+    const o = { x: start + k * L, k, camp: true, top: k === R, fire: start + k * L + (k === R ? 0 : 3.8) + HEARTH, items: [], flats: [], mounds: [], lakes: [], rivers: [] }, x = o.x; camps.push(o);
     if (k === 0 && !start) {
       house(o, x + 6.5, -11, -.12, 1.25);
       if (e.id === 'winter') { house(o, x - 5.5, -23, .22, 1.2); house(o, x + 25, -21, -.35, 1.1); put(o, 'lantern', x - 7.2, -5.6); put(o, 'lantern', x + 16, -3.4); put(o, 'lantern', x + 31, -3.2); }
@@ -170,16 +170,18 @@ function World(e, L, R, start = 0) {
   const HM = Homes.of(e), lodge = Homes.get(HM[1], true, e.ice), homeAt = x => { const q = Math.sin(x * 12.9898) * 43758.5453, L = HM[0], k = e.home === 'coast' && x > total * .5 ? 'log' : L[(q - Math.floor(q)) * L.length | 0]; return k; };
   for (const k of new Set([...HM[0], ...HM.slice(2), ...Object.values(MK), ...(e.home === 'coast' ? ['mill', 'log'] : [])])) Homes.get(k, false, e.ice);
   const pick = (a, r) => a[Math.min(a.length - 1, r * a.length | 0)];
+  const near = x => rail && rail.find(x);
   function poi(i) {
     if (cells.has(i)) return cells.get(i);
     const r = rng(i * 7919 + s), at = r(), x0 = i * 105 + 52.5, p = x0 / total; let o = null;
     let kind = x0 > 45 && x0 < total - 90 ? pick(e.pois(p), r()) : null; const wide = kind === 'field' || kind === 'brook', x = x0 + (at - .5) * (wide ? 9 : 55); if (camps.some(c => Math.abs(c.x - x) < (wide ? 82 : 74))) kind = null; if (wide && e.sea && x < S * .8 + 34) kind = 'cabins'; if (kind === 'brook') { const f = Y(x + 36) >= Y(x - 36) ? 1 : -1; let m = 1e9, gap = 0; for (let a = 40; a >= -40; a -= 4) { const y = Y(x + f * a); m = Math.min(m, y); gap = Math.max(gap, y - m); } if (gap > .9) kind = 'cabins'; }
+    if (kind && near(x) && Math.abs(near(x).x - x) < 120 && kind !== 'field' && kind !== 'lanterns') kind = e.crop || e.pois(p).includes('field') ? 'field' : r() < .6 ? 'lanterns' : null;
     if (kind) {
       o = { x, items: [], flats: [], mounds: [], lakes: [], rivers: [], kind };
       if (kind === 'cabins') { const n = e.ice ? 2 + (r() * 3 | 0) : 1 + (r() * 2 | 0); const lone = HM[2] && r() < .3; if (lone) mark(o, HM[2], x + 4 + r() * 8, -15 - r() * 4, (r() - .5) * .5, 1.05); else for (let j = 0; j < n; j++) house(o, x + (j - n / 2) * 15 + r() * 5, -11 - (j % 2) * 12 - r() * 6, (r() - .5) * .7, 1 + r() * .35); put(o, 'lantern', x - 9, -3.3); put(o, 'lantern', x + 7, -3.3); }
       if (kind === 'lanterns') for (let j = -2; j <= 2; j++) put(o, 'lantern', x + j * 12, j % 2 ? 2.6 : -3);
       if (kind === 'lake') { o.lakes.push({ x, z: T(x) - 26 - r() * 5, rx: 20 + r() * 9, rz: 11 + r() * 4, y: Y(x) - 1.6 }); if (r() < .6) house(o, x - 30, -14, .5, 1); }
-      if (kind === 'field') { const cut = r() < (e.cut || 0), hl = 27 + r() * 13, back = 13 + r() * 10; o.field = { x, hl, back, cut, ph: r() * 9 }; o.zone = hl; const g = r(), hx = x + (r() - .5) * hl, hd = -back - 6 - r() * 4; if (MK[2] === 'mill' ? g < .6 : e.id === 'coast' && g < .22) mark(o, 'mill', hx, hd, (r() - .5) * .5, 1.1); else if (g < .72) house(o, hx, hd, (r() - .5) * .6, 1.1); if (cut) for (let j = 0; j < 7; j++) { const f = r() < .3; put(o, 'bale', x + (r() * 2 - 1) * hl * .85, f ? 5.4 + r() * 3.6 : -5 - r() * (back - 6), r() * 3.1, .85 + r() * .25); } else if (r() < .65) put(o, 'crow', x + (r() - .5) * hl, -6 - r() * 4, (r() - .5) * .9, 1); }
+      if (kind === 'field') { const cut = r() < (e.cut || 0), hl = 27 + r() * 13, back = 13 + r() * 10; o.field = { x, hl, back, cut, ph: r() * 9 }; o.zone = hl; const g = r(), hx = x + (r() - .5) * hl, hd = -back - 6 - r() * 4; if (near(x)); else if (MK[2] === 'mill' ? g < .6 : e.id === 'coast' && g < .22) mark(o, 'mill', hx, hd, (r() - .5) * .5, 1.1); else if (g < .72 && !near(x)) house(o, hx, hd, (r() - .5) * .6, 1.1); if (cut) for (let j = 0; j < 7; j++) { const f = r() < .3; put(o, 'bale', x + (r() * 2 - 1) * hl * .85, f ? 5.4 + r() * 3.6 : -5 - r() * (back - 6), r() * 3.1, .85 + r() * .25); } else if (r() < .65) put(o, 'crow', x + (r() - .5) * hl, -6 - r() * 4, (r() - .5) * .9, 1); }
       if (kind === 'brook') { const hl = 30 + r() * 10; o.brook = { x, hl, s: r() * 99, seed: r() * 1e6 | 0 }; o.zone = hl; if (r() < .45) house(o, x + (r() - .5) * hl, -15 - r() * 4, (r() - .5) * .6, 1); }
       if (kind === 'river') o.rivers.push({ x, y: Y(x) - 1.55, zt: T(x), ph: r() * 6 });
     }
@@ -200,7 +202,7 @@ function World(e, L, R, start = 0) {
   function h0(x, z) {
     const d = z - T(x), a = Math.abs(d), p = cl(x / total), y0 = Y(x), back = Math.max(0, -d - 7), open = sm(.955, 1, p);
     let y = y0 + fbm(x * .018, z * .018 + s) * e.roll * sm(5, 28, a) + noise(x * .062 + 9, z * .062) * 1.25 * sm(2.5, 10, a) + noise(x * .31, z * .31) * .13 * sm(.7, 2.4, a);
-    y += e.hill * Math.max(.05, .46 + .85 * noise(x * .0105 + 40, 3.3)) * sm(6, 92, back) * (1 - open) - open * (34 * sm(9, 44, back) + 10 * sm(40, 110, back)) - Math.max(0, d - 6) * .2 - .13 * Math.exp(-a * a * 2.2);
+    const hill = e.hill * Math.max(.05, .46 + .85 * noise(x * .0105 + 40, 3.3)) * sm(6, 92, back) * (1 - open), via = back && near(x); if (via && via.b === undefined) Rail.open(via, h0, T); y += (via ? Rail.shape(via, x, d, back, hill, y0) : hill) - open * (34 * sm(9, 44, back) + 10 * sm(40, 110, back)) - Math.max(0, d - 6) * .2 - .13 * Math.exp(-a * a * 2.2);
     for (const o of around(x)) if (o.brook) { const b = o.brook, k = sm(b.hl + 12, b.hl, Math.abs(x - b.x)) * sm(14, 8.5, -d) * sm(2.2, 4, -d); if (k) y = mix(y, y0 - .12 + .05 * Math.max(0, -d - 5) + noise(x * .12, z * .12) * .22, .9 * k); }
     for (const o of around(x)) if (o.field) { const f = o.field, k = sm(f.hl + 9, f.hl - 1, Math.abs(x - f.x)) * sm(f.back + 9, f.back - 2, -d) * sm(18, 11, d) * sm(1.2, 2.6, a); if (k) y = mix(y, y0 + (d < 0 ? .055 * Math.max(0, -d - 4) : -.05 * Math.max(0, d - 7)) + noise(x * .09, z * .09) * .2, .92 * k); }
     const sea = seaM(x, d, z); if (sea) y = mix(y, -1.2 - back * .06, sea);
@@ -210,7 +212,7 @@ function World(e, L, R, start = 0) {
       for (const l of o.lakes) { const q = lakeE(l, x, z); if (q < 2.2) { const k = sm(3, 7, a); y = mix(y, q < 1.5 ? mix(l.y - 2.4, Math.max(y, l.y + .55), sm(.74, 1.32, q)) : mix(Math.max(y, l.y + .55), y, sm(1.5, 2.2, q)), k); } }
       for (const r of o.rivers) { const q = Math.abs(x - riverX(r, z)); if (q < 11) y = mix(r.y - .9 + Math.max(0, -d) * .045 - Math.max(0, d) * .1, y, sm(1.7, mix(6.2, 9, sm(1.4, 6, a)), q)); }
     }
-    return y;
+    return via && via.b ? Rail.cut(via, x, d, y) : y;
   }
   const spring = b => {
     if (b.pts) return b; const r = rng(b.seed), f = Y(b.x + b.hl) >= Y(b.x - b.hl) ? 1 : -1, H = b.hl, C = [[H + 17, -50], [H + 13, -32], [H + 6, -15], [H - 5, -6.9]], along = 2 * H - 14, m = Math.round(along / 9); for (let i = 1; i < m; i++) C.push([H - 5 - along * i / m, -5.7 + (i % 2 ? .75 : -.75) * (.5 + r() * .7)]);
@@ -250,12 +252,13 @@ function World(e, L, R, start = 0) {
 
   const D = []; for (let d = 32; d > -118;) { D.push(d); const a = Math.abs(d); d -= a < 1.8 ? .3 : a < 9 ? .45 : a < 14 ? .75 : .75 + (a - 14) * .055; }
   const NX = CW, NZ = D.length, Dz = [D[0] + 1.6, ...D, D[NZ - 1] - 6], ROW = new Uint8Array(620); for (let q = 0, j = 0; q < 620; q++) { while (j < NZ && Dz[j + 1] > Dz[0] - q * .25) j++; ROW[q] = j; }
-  const C1 = e.base.map(c => new Color(c)), sand = new Color('#dcc39a'), wetSand = new Color('#a98e6c'), straw = new Color('#c9b060');
+  const C1 = e.base.map(c => new Color(c)), sand = new Color('#dcc39a'), wetSand = new Color('#a98e6c'), straw = new Color('#c9b060'), dune = new Color('#a3a65c');
+  const beach = (x, z) => { if (!e.sea || x > S * .56) return 0; const d = z - T(x), n = noise(x * .031 + 11, d * .11); return (1 - sm(S * .34, S * .5, x + n * 30)) * sm(5.4 + n * 1.6, 3 + n, d) * mix(1, sm(-.35, .2, n), sm(4, 6.5, -d) * (1 - sm(9, 13, -d))); }, damp = (x, z) => .4 + .6 * sm(-.25, .3, noise(x * .043 + 4, (z - T(x)) * .15 + 2));
   const kinds = Object.keys(e.grow).map(k => { const [w, a, b, c, d, leaf, flower = ['#ffffff']] = e.grow[k]; return { k, at: p => w * sm(a, b, p) * (1 - sm(c, d, p)), leaf: leaf.map(q => new Color(q)), flower: flower.map(q => new Color(q)), likes: LIKES[k] }; }), herbs = e.meadow.map(m => [m[0], new Color(m[1]), m[2], m[3]]), stalk = new Color(e.stalk);
   const crop = (e.crop || ['#d9a441', '#c98f35']).map(c => new Color(c)), silt = new Color(e.rock).lerp(new Color('#6b5842'), .55).multiplyScalar(.62), dirt = new Color(e.base[0]).lerp(new Color('#8a6a3c'), .6);
   const soil = (x, z, y, c) => {
     const g = fbm(x * .05, z * .05 + 8) * .5 + .5; c.copy(C1[0]).lerp(C1[1], sm(.35, .75, g)).lerp(C1[2], sm(.6, .95, noise(x * .021, z * .03 + 20) * .5 + .5));
-    if (e.sea) { c.lerp(sand, 1 - sm(1.7, 2.9, y + g * .6)); c.lerp(wetSand, 1 - sm(.1, .7, y)); } const f = field(x, 3); if (f && plot(f, x, z - T(x))) c.lerp(dirt, .75).lerp(crop[0], f.cut ? .4 : .22); for (const o of around(x)) if (o.brook) { const w = wade(o.brook, x, z); if (w.q < 2.4) c.lerp(silt, .85 * (1 - sm(w.w * .8, w.w + .9, w.q)) * sm(2.4, 3.2, Math.abs(z - T(x)))); } return g;
+    if (e.sea) { c.lerp(sand, 1 - sm(1.7, 2.9, y + g * .6)); const b = beach(x, z); if (b) c.lerp(sand, b * .94).lerp(wetSand, b * .8 * damp(x, z)); c.lerp(wetSand, 1 - sm(.1, .7, y)); } const f = field(x, 3); if (f && plot(f, x, z - T(x))) c.lerp(dirt, .75).lerp(crop[0], f.cut ? .4 : .22); for (const o of around(x)) if (o.brook) { const w = wade(o.brook, x, z); if (w.q < 2.4) c.lerp(silt, .85 * (1 - sm(w.w * .8, w.w + .9, w.q)) * sm(2.4, 3.2, Math.abs(z - T(x)))); } return g;
   };
   const wear = x => 1 - sm(total - 170, total - 90, x);
   function inst(G, g, m, list, cast = true) {
@@ -277,7 +280,7 @@ function World(e, L, R, start = 0) {
       if (i % 50 === 49) yield;
       const x = x0 + r() * CW, front = r() < (e.ice ? .2 : .1), d = front ? 11 + r() * 17 : -7 - Math.pow(r(), 1.5) * 105, z = T(x) + d, q = r(), kind = r(), sz = r(), ry = r() * 6.3, p = cl(x / total);
       const bareTop = 1 - sm(.965, .985, p), clump = noise(x * .035 + 5, z * .035) * .5 + .5, pines = e.pines(p) * bareTop + 1e-6, leafy = e.leafy(p) * bareTop; if (q > (pines + leafy) * (.35 + 1.3 * clump) || blocked(x, z)) continue;
-      const y = h(x, z), o = { x: x - x0, z, y: y - .12, ry, k: .8 + r() * .4 }; if (e.sea && y < 1.6) continue;
+      const v = d < 0 && near(x); if (v && Math.abs(x - v.x) < 84 && ry < (d < -34 ? 5.7 : 5.2) - 3.4 * sm(48, 84, Math.abs(x - v.x))) continue; const y = h(x, z), o = { x: x - x0, z, y: y - .12, ry, k: .8 + r() * .4 }; if (e.sea && y < 1.6) continue;
       let sc = .62 + sz * .62; if (front) sc = Math.min(sc, .34 + (d - 11) * .012);
       const pine = kind < pines / (pines + leafy); if (pine) { o.s = sc * (1 - .3 * sm(.5, .85, p) * (e.ice ? 0 : 1)); o.sy = .9 + r() * .4; o.c = pick(e.tree, r()); } else { o.s = sc * 1.02; o.c = pick(e.leaf, clump * .6 + r() * .4); }
       const to = (pine ? pn : lf)[(r() * 3 | 0) + lo(d)]; if (front && camps.some(k => k.k && Math.abs(k.x + 2.6 - x) < 7 && d < 18)) continue;
@@ -294,7 +297,7 @@ function World(e, L, R, start = 0) {
     const sow = (k, x, z, sc, tight = .8) => {
       const d = z - T(x), g = pick(A.grow[k.k][d < -17 || d > 12 ? 1 : 0], q()), R = g.R * .75; if (x < x0 || x >= x0 + CW) return; if (d > 0 && d < 9.5) sc = Math.min(sc, .86 / g.H); const Rs = R * sc;
       if (d > lane(x) - 1.1 - Rs && d < 1.05 + Rs || camp(x, d, Rs) || k.k !== 'reed' && blocked(x, z, 1.12)) return; for (const o of ob) { const a = x - o[0], b = z - o[1], m = Rs * tight + o[2]; if (a * a + b * b < m * m) return; }
-      const y = at(x, z); if (e.sea && y < 1.9 && k.k !== 'reed') return; const v = .84 + .3 * q(), small = SMALL.has(k.k) ? 1 : 0;
+      const y = at(x, z); if (e.sea && (y < 1.9 && k.k !== 'reed' || beach(x, z) > .15 + .85 * q())) return; const v = .84 + .3 * q(), small = SMALL.has(k.k) ? 1 : 0;
       cells[(x - x0) / 16 | 0][small].push([g, x - x0, y - .03 - .03 * sc, z, q() * 6.28, sc, .9 + .25 * q(), pick(k.leaf, q()).clone().multiplyScalar(v), pick(k.flower, q()), cl(gX, -.6, .6), cl(gZ, -.6, .6)]);
       if (g.H * sc > .3) { ob.push([x, z, Rs]); if (!small) trees.push([x, z, Rs * 1.1, d]); }
     };
@@ -314,7 +317,7 @@ function World(e, L, R, start = 0) {
     }
     yield; for (let i = 0; herbs.length && i < 330 * Math.sqrt(Q.grass); i++) {
       if (i % 60 === 59) yield; const x = x0 + q() * CW, a = 1.1 + Math.pow(q(), 1.4) * 14, d = q() < .5 ? a : -2 - a, z = T(x) + d, p = cl(x / total); if (noise(x * .1 + 40, z * .15) < .06 && q() > .13) continue;
-      const m = herbs[(noise(x * .04, z * .05 + 9) * .5 + .5) * herbs.length * 2.999 % herbs.length | 0]; if (p < m[2] || p > m[3] || camp(x, d, 0) || blocked(x, z, 1.1)) continue; const y = at(x, z); if (e.sea && y < 2.1) continue;
+      const m = herbs[(noise(x * .04, z * .05 + 9) * .5 + .5) * herbs.length * 2.999 % herbs.length | 0]; if (p < m[2] || p > m[3] || camp(x, d, 0) || blocked(x, z, 1.1)) continue; const y = at(x, z); if (e.sea && (y < 2.1 || beach(x, z) > .3)) continue;
       cells[Math.min(2, (x - x0) / 16 | 0)][1].push([pick(A.grow[m[0]][0], q()), x - x0, y - .02, z, q() * 6.28, .8 + .5 * q(), 1, stalk, m[1], gX, gZ]);
     }
     if (e.litter) for (let i = 0; i < nT * 4 + 90; i++) {
@@ -334,7 +337,7 @@ function World(e, L, R, start = 0) {
 
     const sets = {}, col = new Color(), stone = ob.filter(o => o[2] > .3);
     const lay = (kind, cell, x, z, s, sy, k = 1) => {
-      const p = cl(x / total), y = at(x, z); if (e.sea && y < 1.8) return; const g = soil(x, z, y, col); col.lerp(q() < .5 ? C1[2] : straw, .3 * q() * q() + .16 * sm(.1, .7, noise(x * .16 + 3, z * .2))).multiplyScalar((1.02 + g * .3) * k * occl[cl(Math.round((x - x0) / st), 0, NX) * NZ + cl(ROW[cl((Dz[0] - z + T(x)) * 4 | 0, 0, 619)], 0, NZ - 1)]);
+      const p = cl(x / total), y = at(x, z), b = e.sea ? beach(x, z) : 0; if (e.sea && y < 1.8 || b > .05 && q() < b * (.86 + .13 * sm(.2, -.35, noise(x * .21, z * .3)))) return; const g = soil(x, z, y, col); if (b) col.lerp(dune, .8 * b); col.lerp(q() < .5 ? C1[2] : straw, .3 * q() * q() + .16 * sm(.1, .7, noise(x * .16 + 3, z * .2))).multiplyScalar((1.02 + g * .3) * k * occl[cl(Math.round((x - x0) / st), 0, NX) * NZ + cl(ROW[cl((Dz[0] - z + T(x)) * 4 | 0, 0, 619)], 0, NZ - 1)]);
       const a = (q() < .5 ? 0 : 3.1416) + (q() - .5) * 1.3, c = Math.cos(a) * s, d = Math.sin(a) * s, l = s * sy / Math.hypot(gX * .7, 1, gZ * .7), L = sets[kind + cell] ||= { kind, m: [], c: [] };
       L.m.push(c, c * gX - d * gZ, -d, 0, -gX * .7 * l, l, -gZ * .7 * l, 0, d, d * gX + c * gZ, c, 0, x - x0, y - .015, z, 1); L.c.push(col.r, col.g, col.b);
     };
@@ -367,7 +370,7 @@ function World(e, L, R, start = 0) {
         const ax = 2 * st, ay = Hh[a + NJ] - Hh[a - NJ], az = tx[i + 2] - tx[i], by = Hh[a + 1] - Hh[a - 1], bz = Dz[j + 2] - Dz[j];
         _v.set(-(ay * bz - az * by), ax * bz, -ax * by); if (_v.y < 0) _v.negate(); _v.normalize(); N[k * 3] = _v.x; N[k * 3 + 1] = _v.y; N[k * 3 + 2] = _v.z;
         soil(x, z, y, col); col.multiplyScalar(occl[k]); C[k * 3] = col.r; C[k * 3 + 1] = col.g; C[k * 3 + 2] = col.b;
-        aS[k] = cl(e.snowBase(p) * 1.15 + (e.sea ? sm(.5, .8, p) * .4 * sm(10, 60, -D[j]) : 0));
+        aS[k] = cl(e.snowBase(p) * 1.15 + (e.sea ? sm(.5, .8, p) * .4 * sm(10, 60, -D[j]) : 0)); if (e.sea && !aS[k]) aS[k] = -beach(x, z) * damp(x, z);
         if (i && j) I.push(k - NZ - 1, k - 1, k, k - NZ - 1, k, k - NZ);
       }
     }
@@ -440,15 +443,16 @@ function World(e, L, R, start = 0) {
   const ocean = e.sea ? new THREE.Mesh(new THREE.PlaneGeometry(2600, 900).rotateX(-Math.PI / 2), waterMat) : null; if (ocean) { ocean.geometry.setAttribute('aDp', new THREE.Float32BufferAttribute([9, 9, 9, 9], 1)); ocean.frustumCulled = false; group.add(ocean); }
   const clouds = new THREE.Mesh(new THREE.PlaneGeometry(760, 420, 150, 90).rotateX(-Math.PI / 2), cloudMat); clouds.frustumCulled = false; clouds.renderOrder = 2; clouds.visible = false; group.add(clouds);
   U.uPath.value.set(e.path); U.uRock.value.set(e.rock); U.uShal.value.set(e.water[0]); U.uDeep.value.set(e.water[1]); U.uIce.value = e.ice;
+  rail = Rail.Line({ e, T, h, soil, inst, group, total, snow: (x, d) => cl(e.snowBase(cl(x / total)) * 1.15 + (e.sea ? sm(.5, .8, cl(x / total)) * .4 * sm(10, 60, -d) : 0)) }, Rail.sites(total, start, camps, e.sea ? S * .8 + 130 : 250, s, Y));
   const api = {
-    e, L, R, S, start, total, group, T, Y, h, walk, lane, river, free, camps, chunks, around, blocked, over, field, plot, brook, spring,
+    rail, e, L, R, S, start, total, group, T, Y, h, walk, lane, river, free, camps, chunks, around, blocked, over, field, plot, brook, spring,
     crops: () => crop, update(hx, cam, yaw = 0) {
       const at = d => Math.floor((hx + d) / CW), a0 = at(-88), a = at(-88 - 64 * sm(.05, -.75, yaw)), b = at(125), far = at(170 + 70 * sm(.15, .8, yaw)), p = cl(hx / total), dt = cl(U.uT.value - clock, 0, 1); clock = U.uT.value;
       for (const [k, c] of chunks) if (k < at(-150) - 1 || k > at(240) + 1) { drop(c); chunks.delete(k); }
       for (let k = a; k <= far; k++) if (!chunks.has(k)) { const c = { G: new THREE.Group(), own: [], ob: [], tall: [], pools: [], lights: [], smokes: [], spin: [], turn: [] }; c.gen = chunk(k, c); chunks.set(k, c); }
       const until = performance.now() + 2; for (let k = a; k <= far; k++) grow(chunks.get(k), k <= b && k >= a0 ? Infinity : until);
       const wet = U.uPud.value > .02; for (const c of chunks.values()) { if (c.wetMesh) c.wetMesh.visible = wet; for (const m of c.spin) m.rotation.z = -U.uGust.value * .13; for (const m of c.turn) { m.visible = Homes.beamMat.opacity > .01; m.rotation.y = U.uT.value * .42; } } Homes.beamMat.opacity = .55 * sm(.2, .8, U.uNight.value) + .1 * U.uRain.value;
-      U.uGust.value += dt * (2.4 + 4.5 * U.uWind.value);
+      rail.update(dt, hx, cam, until); U.uGust.value += dt * (2.4 + 4.5 * U.uWind.value);
       const f = U.uGl.value[0], q = U.uBare.value, here = Math.hypot(f.x - q.x, f.z - q.y) < .4; q.z = cl(q.z + (here ? .4 : -1) * dt); if (!here && !q.z) q.set(f.x, f.z, 0, 0);
       if (ocean) ocean.position.set(cam.x, -.4, T(hx) - 474);
       peaks.position.set(cam.x + 6 - p * 26, Y(hx) - 4, cam.z - mix(330, 235, p)); peaks.scale.set(1, mix(.95, 1.3, p), 1); clouds.visible = p > .93; clouds.position.set(cam.x, Y(total) - 11, cam.z - 235); cloudMat.uniforms.uA.value = sm(.93, .985, p); U.uBase.value = e.snowBase(p); U.uGround.value = Y(hx);
@@ -457,7 +461,7 @@ function World(e, L, R, start = 0) {
     murmur(x) { let m = 0; for (const o of around(x)) if (o.brook) m = Math.max(m, 1 - sm(-4, 24, Math.abs(x - o.x) - o.brook.hl)); return m; },
     near(kind, x) { let d = 1e9; for (const o of around(x)) if (o[kind].length) for (const q of o[kind]) d = Math.min(d, Math.max(0, Math.abs(q.x - x) - (q.rx || 0))); return d; },
     lights() { const a = []; for (const c of chunks.values()) a.push(...c.lights); return a; }, smokes() { const a = []; for (const c of chunks.values()) a.push(...c.smokes); return a; },
-    dispose() { for (const c of chunks.values()) drop(c); chunks.clear(); peaks.geo.dispose(); peaks.skirt.dispose(); clouds.geometry.dispose(); ocean?.geometry.dispose(); group.removeFromParent(); },
+    dispose() { rail.dispose(); for (const c of chunks.values()) drop(c); chunks.clear(); peaks.geo.dispose(); peaks.skirt.dispose(); clouds.geometry.dispose(); ocean?.geometry.dispose(); group.removeFromParent(); },
   };
   return api;
 }

@@ -65,7 +65,7 @@ const Kit = (() => {
       const m = thing(f.id), z = w.T(x) + .1; m.position.set(x, w.walk(x, z) + f.lie[0] * f.lie[2] + .045, z); m.rotation.set(...f.lie[1]); m.scale.setScalar(.001); Scene.scene.add(m); item = { f, mesh: m, x, t: 0, k: -1, glint: 0, y: m.position.y }; Traffic.hold = true; ready = false; hk.idleT = max(hk.idleT, 40);
     }
     const q = item, m = q.mesh; if (T0.brk || T0.idle || T0.scrub || hk.x > q.x + 2 || q.x - hk.x > 40 || w.e.i !== q.f.r) { clear(); return null; }
-    q.t += dt; if (!ready) ready = Body.prepare(hero(w.e, { ...S.worn, [q.f.id]: true }), 2); if (q.k < 0) { m.scale.setScalar(max(.001, q.f.lie[2] * 1.12 * sm(.2, 1.6, q.t))); if ((q.glint -= dt) < 0) { q.glint = .55; glint(m.position, 1, .12); } if (hk.act) return null; if (hk.x < q.x - .72) return { shot: q.x - hk.x < 5.4 }; q.k = 0; }
+    q.t += dt; if (!ready) ready = Body.prepare(hero(w.e, { ...S.worn, [q.f.id]: true }), 2); if (q.k < 0) { m.scale.setScalar(max(.001, q.f.lie[2] * 1.12 * sm(.2, 1.6, q.t))); if ((q.glint -= dt) < 0) { q.glint = .55; glint(m.position, 1, .12); } if (hk.act) return null; if (hk.x < q.x - .72) return { shot: q.x - hk.x < 5.4 }; q.k = 0; hk.end = q.x - .42; }
     q.k += dt; hk.idleT = max(hk.idleT, 30); eye.copy(m.position); const k = q.k;
     if (k > 2.35) { const u = sm(2.35, 3.1, k); hiker.body.bones.gripR.getWorldPosition(hand); m.position.y = mix(q.y, max(hand.y, q.y), u); m.position.x = mix(q.x, hand.x, u); m.position.z += (mix(m.position.z, hand.z, u) - m.position.z) * min(1, dt * 6); m.scale.setScalar(q.f.lie[2] * 1.12 * (1 - sm(3.3, 4.1, k)) + .001); }
     if (k > 4 && !q.done) { q.done = true; take(q.f); glint(hand, 9, .5); } if (k > 7) { clear(); return null; }
@@ -88,6 +88,7 @@ const Kit = (() => {
   const api = {
     S, FINDS, HAIR, tone, hero, body, wear, swing, stage, refresh, icon, onFind() { }, get item() { return item; }, get eye() { return item && item.k >= 0 ? eye : null; }, get still() { return !!item && item.k >= 0; }, clear,
     load(v) { if (!v || typeof v !== 'object') return; S.sex = v.sex === 'f' ? 'f' : 'm'; S.tone = num(v.tone, 0, 1, .2); S.hair = num(v.hair, 0, HAIR.length - 1, 1) | 0; for (const f of FINDS) { const t = v.found && v.found[f.id]; if (Number.isFinite(t)) { S.found[f.id] = t; S.worn[f.id] = !!(v.worn && v.worn[f.id]); } } S.fresh = byId[v.fresh] ? v.fresh : ''; S.walk = num(v.walk, 0, 1e6, 0); S.at = num(v.at, -1, 99, -1) | 0; S.met = v.met === true; },
+    merge(v) { const old = { found: { ...S.found }, worn: { ...S.worn }, fresh: S.fresh, walk: S.walk, at: S.at, met: S.met }; if (v.met === true) { S.worn = {}; api.load(v); } for (const id in old.found) { S.found[id] = Math.min(old.found[id], S.found[id] || Infinity); if (!v.found || !v.found[id] || v.met !== true) S.worn[id] = old.worn[id]; } S.fresh = ''; S.met = S.met || old.met; refresh(); },
     walk(r, sec) { if (S.at !== r) { S.walk = S.at < 0 ? S.walk : min(S.walk, NEXT - 900); S.at = r; } S.walk += sec; if (!S.found[FINDS[r].id] && S.walk > (Object.keys(S.found).length ? NEXT : FIRST)) due = true; },
     toggle(id) { if (!S.found[id]) return; S.worn[id] = !S.worn[id]; refresh(); }, take: id => take(byId[id], true), soon() { due = true; },
   };

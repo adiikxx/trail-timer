@@ -220,20 +220,31 @@ c*=mix(.34,1.,ao);float snow=smoothstep(.72,1.,gN.y+(vn(p*20.)-.5)*.6)*uSnow*(k=
       },
       reset() { fresh = true; if (tail) tail.reset(); }, dispose() { fig.skeleton.dispose(); material.dispose(); lens.material.dispose(); lantern.material.dispose(); loose(); fig.root.removeFromParent(); } };
   }
-  const props = {};
+  const props = {}, mug = fill => build([[cyl(.041, .035, .088, 20), '#cfd6da', [0, 0, 0]], ...fill, [new THREE.TorusGeometry(.024, .0045, 6, 14, PI), '#b9c0c5', [.036, 0, 0], [0, 0, -PI / 2]]]);
   const PROPS = {
     pole: () => build([[cyl(.0085, .006, 1.02, 7), '#c3c9ce', [0, -.49, 0]], [cyl(.0095, .0085, .4, 7), '#c8452f', [0, -.3, 0]], [cyl(.0165, .0145, .15, 9), '#24272b', [0, .015, 0]], [sph(.02, 9), '#24272b', [0, .092, 0]], [cyl(.035, .042, .008, 12), '#24272b', [0, -.93, 0]], [new THREE.TorusGeometry(.045, .0035, 4, 12), '#24272b', [0, .03, .02], [0, 1.57, 0]]]),
-    cup: () => build([[cyl(.041, .035, .088, 16), '#cfd6da', [0, 0, 0]], [cyl(.036, .036, .002, 14), '#3a2013', [0, .0445, 0]], [new THREE.TorusGeometry(.024, .0045, 6, 14, PI), '#b9c0c5', [.036, 0, 0], [0, 0, -PI / 2]]]),
+    cup: () => mug([[cyl(.036, .036, .002, 14), '#7d3f16', [0, .0445, 0]]]),
+    cupcocoa: () => mug([[cyl(.0365, .036, .004, 18), '#6a3d27', [0, .0445, 0]], [rbox(.015, .012, .015, 4), '#fbf3e6', [.008, .05, .012], [.2, .5, .1]], [rbox(.014, .012, .014, 4), '#f7dfe0', [-.012, .049, .002], [0, 1.1, -.15]], [rbox(.013, .011, .013, 4), '#fbf3e6', [.009, .049, -.013], [-.1, .2, .1]]]),
+    cupcoffee: () => mug([[cyl(.0365, .036, .003, 18), '#8a5a33', [0, .0444, 0]], [cyl(.0315, .0315, .003, 18), '#22120b', [0, .0451, 0]]]),
     pot: () => {
       const c = '#3f6f86', w = '#e9e2d2', body = new THREE.LatheGeometry([[0, -.075], [.062, -.075], [.074, -.062], [.082, -.02], [.078, .025], [.06, .06], [.046, .07]].map(q => new Vector2(...q)), 28);
       return build([[body, c, [.135, 0, 0]], [cyl(.047, .05, .014, 22), w, [.135, .072, 0]], [new THREE.SphereGeometry(.046, 20, 8, 0, 6.2832, 0, 1.5708), c, [.135, .076, 0], [0, 0, 0], [1, .42, 1]], [sph(.013, 10), '#2b2320', [.135, .104, 0]], [cyl(.011, .021, .115, 12), c, [.232, .022, 0], [0, 0, -.82]], [cyl(.0125, .0125, .012, 12), w, [.273, .06, 0], [0, 0, -.82]], [new THREE.TorusGeometry(.046, .0095, 8, 18, PI), '#2b2320', [.05, .008, 0], [0, 0, PI / 2], [1.15, 1.05, 1]]]);
     },
+    potcoffee: () => {
+      const c = '#b23a2c', w = '#ece4d2', body = new THREE.LatheGeometry([[0, -.075], [.074, -.075], [.076, -.068], [.07, -.02], [.056, .05], [.047, .092], [.049, .096]].map(q => new Vector2(...q)), 28), P = [[body, c, [.135, 0, 0]], [cyl(.0505, .0505, .006, 26), '#2b2320', [.135, .096, 0]], [cyl(.0765, .0765, .007, 28), '#2b2320', [.135, -.071, 0]], [new THREE.SphereGeometry(.046, 20, 8, 0, 6.2832, 0, 1.5708), c, [.135, .098, 0], [0, 0, 0], [1, .5, 1]], [sph(.012, 10), '#2b2320', [.135, .127, 0]], [cyl(.0105, .024, .13, 14), c, [.234, .018, 0], [0, 0, -.72]], [cyl(.0125, .012, .008, 14), '#2b2320', [.2765, .0665, 0], [0, 0, -.72]], [new THREE.TorusGeometry(.052, .0085, 8, 20, PI), '#2b2320', [.062, .012, 0], [0, 0, PI / 2], [1.2, 1.2, 1]]], r = rng(8);
+      for (let i = 0; i < 44; i++) { const a = r() * 6.283, y = -.06 + r() * .14, R = mix(.0752, .0492, (y + .068) / .16); P.push([sph(.0014 + r() * .0016, 5), w, [.135 + Math.cos(a) * R, y, Math.sin(a) * R]]); } return build(P);
+    },
+    potcocoa: () => {
+      const c = '#b96a3c', body = new THREE.LatheGeometry([[0, -.073], [.07, -.075], [.077, -.068], [.08, .04], [.0825, .046], [.0795, .046], [.076, .038], [.073, -.062], [0, -.066]].map(q => new Vector2(...q)), 34);
+      return build([[body, c, [.198, 0, 0]], [cyl(.0755, .0755, .003, 30), '#5d3422', [.198, .022, 0]], [cyl(.014, .009, .006, 14), c, [.275, .046, 0], [0, 0, -.5], [1.1, 1, 1.7]], [cyl(.0085, .0105, .15, 12), '#4a2f22', [.046, .022, 0], [0, 0, PI / 2 - .1]], [cyl(.0065, .0065, .03, 8), '#c9c2b4', [.118, .028, 0], [0, 0, PI / 2 - .1]], ...[-1, 1].map(s => [sph(.0045, 8), '#d8b27a', [.121, .024 + s * .01, 0]])]);
+    },
     fork: () => build([[cyl(.0085, .0095, .98, 8), '#7d5638', [0, .37, 0]], [cyl(.0125, .0115, .15, 10), '#4f3423', [0, -.03, 0]], [cyl(.0035, .0035, .1, 5), '#4a4d50', [.02, .9, 0]], [cyl(.0035, .0035, .1, 5), '#4a4d50', [-.02, .9, 0]], [cyl(.0035, .0035, .046, 5), '#4a4d50', [0, .855, 0], [0, 0, PI / 2]]]),
     toast: () => { const g = rbox(.105, .115, .026, 4), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i); if (y > .02) a.setX(i, x * (1 + .16 * sin((y - .02) / .038 * 2.2))); } g.computeVertexNormals(); return build([[g, '#ffffff', [0, .955, 0]]]); },
   };
+  const mold = k => props[k] ||= PROPS[k]();
   function prop(k) { props[k] = props[k] || PROPS[k](); const m = new THREE.Mesh(props[k], bare || (bare = mat('bare'))); m.castShadow = true; return m; }
   function prepare(look, ms) {
     const L = full(look), key = keyOf(L); if (shapes[key]) return true; const g = jobs[key] = jobs[key] || sculpt(L), t = performance.now(); while (performance.now() - t < ms) { const q = g.next(); if (q.done) { shapes[key] = q.value; delete jobs[key]; return true; } } return false;
   }
-  return { make, prop, prepare };
+  return { make, prop, mold, prepare };
 })();

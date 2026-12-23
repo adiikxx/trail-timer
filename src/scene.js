@@ -63,7 +63,7 @@ vec3 vv=(viewMatrix*vec4(v,0.)).xyz;a.xyz+=vv*position.y*(.75+aS*.5);vec2 sd=nor
   function makeHiker(e) {
     const h = Motion.make(Body.make(Kit.hero(e)), { poles: 1, cup: true });
     const cone = new THREE.Mesh(new THREE.ConeGeometry(1.75, 6.5, 28, 1, true).translate(0, -3.25, 0).rotateX(-Math.PI / 2 + .29), new THREE.ShaderMaterial({ uniforms: { uLi: U.uLi }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float d;varying vec3 n,v;void main(){d=length(position)/6.7;vec4 mv=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}', fragmentShader: 'varying float d;varying vec3 n,v;uniform float uLi;void main(){float a=pow(abs(dot(normalize(n),v)),1.6)*pow(max(0.,1.-d),1.7)*.16*uLi/3.;gl_FragColor=vec4(vec3(1.,.86,.6)*a,1.);}' })); h.body.bones.lamp.add(cone); h.cone = cone;
-    h.onStep = (n, x, z) => { const p = world.pool(x, z); if (p) splash(x, z, 1); onStep(U.uBase.value > .5 || U.uSnow.value > .4, U.uWet.value, p); }; Kit.wear(h); return h;
+    h.onStep = (n, x, z, yaw) => { const p = world.pool(x, z); if (!p && !lv.inside) Tracks.add(Tracks.BOOT, n === 'L' ? 1 : -1, x, z, yaw); if (p) splash(x, z, 1); onStep(U.uBase.value > .5 || U.uSnow.value > .4, U.uWet.value, p); }; Kit.wear(h); return h;
   }
   const flameU = { ...U, uF: uni(0) };
   function makeFlame(u, w = 1.15, h = 1.6, near = .25) {
@@ -84,9 +84,9 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     const b = new THREE.Mesh(new THREE.PlaneGeometry(R * 4.2, H * 1.25).translate(0, H * .56, 0), m); b.renderOrder = 3; b.frustumCulled = false; return b;
   }
   function makeFire() {
-    const g = new THREE.Group(), r = rng(31), st = [], lg = [], co = []; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + (r() - .5) * .2, s = .125 + .05 * r(); st.push([A.rock[i & 1], shade('#77757a', .75 + r() * .5), [Math.cos(a) * .56, .03, Math.sin(a) * .56], [r(), a * 3, r()], [s * 1.15, s, s]]); }
-    st.push([cyl(.2, .21, 1.35, 12), '#6b4a38', [-1.12, .2, -.05], [Math.PI / 2, 0, .0]], [cyl(.17, .17, 1.37, 12), '#c79f73', [-1.12, .2, -.05], [Math.PI / 2, 0, 0]], [new THREE.SphereGeometry(.5, 18, 6, 0, 6.2832, 0, Math.PI / 2), '#3b3836', [0, -.015, 0], [0, 0, 0], [1, .11, 1]]);
-    for (let i = 0; i < 3; i++) st.push([cyl(.05, .055, .62, 8), ['#6e4c38', '#7d5740', '#5f412f'][i], [.98 + .06 * r(), .05 + (i === 2 ? .09 : 0), -.42 + i * .12 - (i === 2 ? .18 : 0)], [Math.PI / 2, 0, .25 * (r() - .5)]]);
+    const g = new THREE.Group(), r = rng(31), st = [], lg = [], co = []; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + (r() - .5) * .2, s = .1 + .04 * r(); st.push([A.rock[i & 1], shade('#77757a', .75 + r() * .5), [Math.cos(a) * .47, .03, Math.sin(a) * .47], [r(), a * 3, r()], [s * 1.15, s, s]]); }
+    st.push([new THREE.SphereGeometry(.43, 18, 6, 0, 6.2832, 0, Math.PI / 2), '#3b3836', [0, -.015, 0], [0, 0, 0], [1, .12, 1]]);
+    for (let i = 0; i < 3; i++) st.push([cyl(.05, .055, .62, 8), ['#6e4c38', '#7d5740', '#5f412f'][i], [1.92 + .06 * r(), .05 + (i === 2 ? .09 : 0), .42 + i * .12 - (i === 2 ? .18 : 0)], [Math.PI / 2, 0, .25 * (r() - .5)]]);
     const tube = (a, b, R0, R1) => { const p = new Vector3(...a), q = new Vector3(...b), l = p.distanceTo(q), c = new THREE.CylinderGeometry(R1, R0, l, 10, 7), P = c.attributes.position; for (let i = 0; i < P.count; i++) { const k = 1 + .14 * noise(P.getX(i) * 14 + a[0] * 9, P.getY(i) * 6 + a[2] * 9); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); } c.computeVertexNormals(); c.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), q.clone().sub(p).normalize())); c.translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2); return c; };
     for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .3 + (r() - .5) * .35, c = Math.cos(a), s = Math.sin(a), k = .07 + .05 * r(); lg.push([tube([c * .4, .04, s * .4], [-c * k, .47 + .12 * r(), -s * k], .05 + .012 * r(), .034), i % 2 ? '#5a3f2f' : '#6b4b38']); }
     lg.push([tube([-.44, .075, .1], [.42, .09, -.08], .072, .066), '#5a3f2f'], [tube([-.2, .08, -.36], [.18, .1, .38], .064, .06), '#644634']);
@@ -94,7 +94,8 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     const hot = (k, body) => mat('bare', {}, { key: 'ember' + k, u: { uF: flameU.uF }, vd: 'varying vec3 vO;', vm: 'vO=position;', fd: 'uniform float uF;varying vec3 vO;', fc: body[0], fe: body[1] });
     const logs = new THREE.Mesh(build(lg), hot(1, ['float ch=smoothstep(.36,.12,length(vO.xz))*smoothstep(-.05,.1,vO.y+.1);float cr=vn(vO*vec3(52.,24.,52.))*.7+vn(vO*vec3(110.,60.,110.))*.3;diffuseColor.rgb=mix(diffuseColor.rgb*(.8+.4*cr),vec3(.035,.03,.028)*(.6+.9*cr),clamp(ch*1.25,0.,1.));', 'float em=smoothstep(.055,.0,abs(cr-.5))*smoothstep(.35,.75,vn(vO*8.+vec3(0.,uT*.1,3.)))*1.1+smoothstep(.62,.95,vn(vO*9.-vec3(0.,uT*.12,0.)))*.3;gl_FragColor.rgb+=vec3(3.2,.55,.05)*em*ch*(.55+.6*vn(vec3(vO.xz*5.,uT*.9)))*uF;']));
     const coals = new THREE.Mesh(build(co), hot(2, ['float cr=vn(vO*38.);diffuseColor.rgb*=.5+.8*cr;', 'gl_FragColor.rgb+=mix(vec3(1.9,.2,.015),vec3(4.2,1.25,.2),cr)*smoothstep(.36,.05,length(vO.xz))*(.35+.95*smoothstep(.25,.8,vn(vec3(vO.xz*7.,uT*.55))))*uF;']));
-    const m = new THREE.Mesh(build(st), A.m.bare); for (const q of [m, logs]) q.castShadow = q.receiveShadow = true; g.add(m, logs, coals, makeBlaze(flameU)); return g;
+    const m = new THREE.Mesh(build(st), A.m.bare); for (const q of [m, logs]) q.castShadow = q.receiveShadow = true; g.add(m, logs, coals, makeBlaze(flameU));
+    g.seats = [Math.PI, ...Traffic.SEATS].map((a, i) => { const l = i ? .68 : .92, q = .165 + .02 * r(), b = new THREE.Mesh(build([[cyl(q, q * 1.04, l, 14), ['#6b4a38', '#7a5540', '#5f4333', '#70503c'][i]], [cyl(q * .86, q * .86, l + .015, 14), '#c79f73'], [cyl(q * .5, q * .5, l + .02, 12), '#b0875c'], [cyl(.03, .045, .12, 7), '#5f4333', [q * .8, l * .2, .05], [0, 0, -1.1]]]), A.m.bare); b.castShadow = b.receiveShadow = true; b.rotation.set(Math.PI / 2, -a, 0, 'YXZ'); b.position.set(Math.cos(a) * LOG, q * .93, Math.sin(a) * LOG); b.low = q * .93; g.add(b); return b; }); return g;
   }
   function makeVisitor(e) {
     const fox = e.id === 'winter', c = fox ? '#d9702e' : '#a5744c', w = '#f3e8da', d = fox ? '#3a2a26' : '#5d4030', g = new THREE.Group(), k = fox ? .62 : 1, M = A.m.bare, mk = p => { const m = new THREE.Mesh(build(p), M); m.castShadow = true; return m; };
@@ -133,22 +134,25 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
   const on = {}, lv = { warm: 0, inside: 0, rain: 0, snow: 0, wind: 0, mist: 0, fireflies: 0, aurora: 0, fire: 0, night: 0, sea: 0, stream: 0, lamp: 0 }; let nextEv = 14, onSay = () => { }, onStep = () => { }, onCue = () => { }, onTrail = () => { };
   const RARE = new Set(['aurora', 'star', 'visitor']); let rare = { t: 0, k: '' }, hold = 0;
   function chance() { const night = lv.night > .6 || T0.real === null, list = [...(night ? ['star', 'star', 'aurora'] : []), 'visitor']; rare = { t: rnd(18, 26 + Math.min(150, T0.left * .5)), k: Math.random() < (T0.kind === 'stars' ? .62 : .3) ? list[Math.random() * list.length | 0] : '' }; }
-  function force(k) {
+  function force(k, own) {
+    if (k === 'company') { const a = hk.act; if (a) return a.kind !== 'hut' && a.st > 0 && a.st < 3 && !Traffic.camp && Traffic.invite(a.x + HEARTH, world.T(a.x) - 4.9); return T0.run && company(); }
+    if (k === 'campfire' && own) return Math.random() < .45 && company() || company(true);
+    if (k === 'train') return world.rail.go();
     if (Traffic.kinds.includes(k)) return Traffic.force(k, hk, T0);
     if (k === 'rain' && U.uBase.value > .5) k = 'snow';
-    if (RARE.has(k) && !T0.brk) return false; if (k === 'campfire') { if (!hk.act && !Kit.still && T0.focus && T0.tx - hk.x < 90 && world.free(hk.x + .3, world.T(hk.x) - 4.9, 2)) { if (Traffic.busy) { hold ||= 40; return true; } hold = 0; beginRest(rnd(...EV.campfire.d)); } else return hold = 0, false; }
+    if (RARE.has(k) && !T0.brk) return false; if (k === 'campfire') { if (!hk.act && !hk.ride && !Traffic.lift && !Kit.still && T0.focus && T0.tx - hk.x < 90 && world.free(hk.x + .3, world.T(hk.x) - 4.9, 2)) { if (Traffic.busy) { hold ||= 40; return true; } hold = 0; beginRest(rnd(...EV.campfire.d)); } else return hold = 0, false; }
     else { for (const n of EV[k].not || []) delete on[n]; on[k] = rnd(...EV[k].d); if (k === 'birds') bird.t = 0; if (k === 'visitor') startVisitor(); if (EV[k].night && lv.night < .5) on.night = Math.max(on.night || 0, on[k] + 6); }
     onSay(k === 'visitor' && world.e.id === 'winter' ? 'A fox stops by' : EV[k].say); onCue(k); return true;
   }
   function schedule(dt) {
     for (const k in on) if ((on[k] -= dt) <= 0) delete on[k];
     if (hold && (hold = Math.max(0, hold - dt)) && !Traffic.busy) force('campfire'); if (T0.brk && rare.k && T0.run && (rare.t -= dt) < 0 && T0.left > 30) { force(rare.k); rare.k = ''; } if ((nextEv -= dt) > 0 || lv.inside) return; nextEv = rnd(45, 105); const w = world.e.weather, p = hk.x / world.total, list = [];
-    for (const k in w) { const v = typeof w[k] === 'function' ? w[k](p) : w[k], E = EV[k]; if (!v || on[k] || RARE.has(k) || (E.night && lv.night < .6) || (E.not || []).some(n => on[n]) || (k === 'birds' && lv.night > .5)) continue; if (k === 'campfire' && (!T0.focus || !T0.run || hk.act || T0.left < 480 || T0.tx - hk.x > 15 || !world.free(hk.x + .3, world.T(hk.x) - 4.9, 2))) continue; list.push([k, v]); }
-    let r = Math.random() * list.reduce((a, b) => a + b[1], 0); for (const [k, v] of list) if ((r -= v) <= 0) { force(k); break; }
+    for (const k in w) { const v = typeof w[k] === 'function' ? w[k](p) : w[k], E = EV[k]; if (!v || on[k] || RARE.has(k) || (E.night && lv.night < .6) || (E.not || []).some(n => on[n]) || (k === 'birds' && lv.night > .5)) continue; if (k === 'campfire' && (!T0.focus || !T0.run || hk.act || hk.ride || Traffic.lift || ahead || Traffic.camp || T0.left < 480 || T0.tx - hk.x > 15 || !world.free(hk.x + .3, world.T(hk.x) - 4.9, 2))) continue; list.push([k, v]); }
+    let r = Math.random() * list.reduce((a, b) => a + b[1], 0); for (const [k, v] of list) if ((r -= v) <= 0) { force(k, true); break; }
   }
 
   const T0 = { focus: false, brk: false, run: false, idle: true, left: 0, frac: 0, round: 0, last: false, tx: 0, scrub: false, kind: 'hut', stay: false, camp: 0, real: null, lamps: 0, seg: null };
-  const hk = { x: 0, off: 0, ph: 0, yaw: 1.57, act: null, idleT: 6, halt: 0, v: 0, ov: 0 }, gaze = new Vector3(); let hiker, fire, visitor, bird = { t: -1 }, birdMesh, vis = { t: -1 }, far = new Vector3();
+  const hk = { x: 0, off: 0, ph: 0, yaw: 1.57, act: null, idleT: 6, halt: 0, v: 0, ov: 0, ride: null, dy: 0 }, gaze = new Vector3(), END = new Vector3(); let hiker, fire, visitor, bird = { t: -1 }, birdMesh, vis = { t: -1 }, far = new Vector3();
   const sunLit = new Color(), P0 = { a: [new Color(), new Color(), new Color(), new Color(), new Color(), new Color()], n: [1, 1, .01, 0], dir: new Vector3(0, 1, 0), ld: new Vector3(0, 1, 0), first: true };
   const vs = a => a.map(q => new Vector3(...q).normalize()), DIRS = vs([[.72, .16, -.62], [-.55, .74, .22], [.40, .13, -.80], [-.45, .5, -.25], [.42, .52, -.55]]), LDIR = vs([[.82, .34, -.22], [-.55, .74, .22], [.86, .36, -.08], [-.45, .6, .05], [.5, .6, -.35]]);
   const KEYS = [[0, 0], [.13, 1], [.42, 1], [.52, 2], [.63, 3], [.73, 4], [.91, 4], [1, 0], [1.13, 1], [1.4, 1]];
@@ -175,50 +179,80 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
   const HOFF = 1.66, STARS = 3.8; let veil = '';
   function settle() {
     if (!T0.brk || T0.left <= 25) return; hk.x = T0.camp + (T0.kind === 'stars' ? STARS : 0); hk.act = { x: hk.x, dur: Infinity, t: 8, st: 2, lit: true, kind: T0.kind }; hk.off = 1;
-    if (T0.kind === 'hut') { hk.off = HOFF; enter(); } else lv.fire = 1;
+    if (T0.kind === 'hut') { hk.off = HOFF; enter(); } else { lv.fire = burn = 1; hk.act.come = greetings(hk.x) ? 0 : rnd(20, 60); }
   }
-  function enter() { lv.inside = 1; lv.fire = 0; hk.act.st = 2; hk.yaw = Math.PI; Traffic.clear(); Room.enter(world.e, T0); }
-  function leave() { lv.inside = 0; lv.fire = 0; hk.act.st = 9; hk.act.open = true; hk.off = HOFF; hk.ov = 0; hk.yaw = 0; hiker.reset(); camSnap = true; Room.leave(); if (Dog.on) Dog.home(hk); }
-  function beginRest(dur, kind = 'fire') { const x = hk.x + (dur === Infinity ? 0 : hk.v * .4); hk.ov = 0; hk.act = { x, dur, t: 0, st: 0, kind }; if (dur === Infinity) chance(); }
-  function walk(dt, go, tx) { const gap = tx - hk.x, want = go ? cl(PACE + gap * .5, 0, PACE * 1.45) : 0; hk.v += (want - hk.v) * ease(want > hk.v ? 2.2 : 3.4, dt); if (hk.v < .004 && !want) hk.v = 0; hk.x += hk.v * dt; }
+  function enter() { lv.inside = 1; lv.fire = burn = 0; hk.act.st = 2; hk.yaw = Math.PI; Traffic.clear(); Room.enter(world.e, T0); }
+  function leave() { lv.inside = 0; lv.fire = burn = 0; hk.act.st = 9; hk.act.open = true; hk.off = HOFF; hk.ov = 0; hk.yaw = 0; hiker.reset(); camSnap = true; Room.leave(); if (Dog.on) Dog.home(hk); }
+  function beginRest(dur, kind = 'fire') { const x = hk.x + (dur === Infinity ? 0 : hk.v * .4); hk.ov = 0; hk.act = { x, dur, t: 0, st: 0, kind, come: Math.random() < .6 ? dur === Infinity ? rnd(12, 50) : rnd(2, 7) : 0 }; if (dur === Infinity) chance(); }
+  let met = '', ahead = null, ash = null; const greetings = (x, far) => { const k = T0.round + ':' + (T0.seg && T0.seg.r); if (met === k || !(Math.random() < .45)) return met = k, false; met = k; return Traffic.host(x + HEARTH, world.T(x) - 4.9, far); };
+  function company(cold) { if (ahead || hk.act || hk.ride || Traffic.lift || Traffic.camp || !T0.focus || T0.camp - hk.x < 130 || world.camps.some(c => (c.k || world.start) && Math.abs(c.x - hk.x) < 50)) return false; const from = Traffic.edge(1, 4) + 5; for (let d = from; d < from + 34; d += 1.5) { const x = hk.x + d, z = world.T(x) - 4.9; if (world.river(x) < 13 || world.brook(x, 4) || Math.abs(world.h(x + HEARTH + 1.2, z) - world.h(x - .4, z)) > .32 || !world.free(x + HEARTH, z, 2.7)) continue; if (!cold && !Traffic.host(x + HEARTH, z, true)) return false; ahead = { x, cold }; return true; } return false; }
+  function walk(dt, go, tx) {
+    if (go) { const gap = tx - hk.x, want = gap < -1.2 && T0.focus && T0.camp > tx + 4 ? cl(PACE * (T0.camp - hk.x) / (T0.camp - tx), 0, PACE) : cl(PACE + gap * (gap < 0 && gap > -1.2 ? .15 : .5), 0, PACE * 1.45); hk.end = null; hk.v += (want - hk.v) * ease(want > hk.v ? 2.9 * cl(1.3 - (hk.turn || 0), .3, 1) : 3.4, dt); }
+    else { if (hk.end == null) hk.end = hk.off || hk.v < .35 ? hk.x + hk.v / 3.4 : hiker.halt(hk.x, hk.v); hk.v = Math.max(0, Math.min(hk.v, (hk.end - hk.x) * 3.4)); if (hk.v < .004) hk.v = 0; }
+    hk.x += hk.v * dt;
+  }
   function aside(dt, to) { const gap = to - hk.off, want = Math.sign(gap) * Math.min(.17, Math.abs(gap) * 1.6 + .012); hk.ov += (want - hk.ov) * ease(Math.abs(want) > Math.abs(hk.ov) ? 2.2 : 5, dt); hk.off += hk.ov * dt; if ((to - hk.off) * gap <= 0 || Math.abs(to - hk.off) < .002) { hk.off = to; hk.ov = 0; } }
-  function embers() { const w = world, c = w.camps.find(c => (c.k || w.start) && Math.abs(c.x - hk.x) < 70); if (!c) { fire.visible = false; fire.scale.setScalar(.001); return; } const z = w.T(c.fire - 1.05) - 4.9; fire.visible = true; fire.scale.setScalar(1); fire.position.set(c.fire, w.h(c.fire, z) + .02, z); }
-  let prep = -1, glowUp = 1;
+  function lay(x, z, k) { const w = world, f = fire.position, y = w.h(x, z) + .02; fire.visible = true; fire.scale.setScalar(k); if (Math.abs(f.x - x) + Math.abs(f.z - z) + Math.abs(f.y - y) < .001) return; f.set(x, y, z); for (const b of fire.seats) b.position.y = b.low + w.h(x + b.position.x, z + b.position.z) - f.y; }
+  function embers() { const w = world, held = Traffic.hearth; if (held) return lay(held[0], held[1], 1); if (ahead) return lay(ahead.x + HEARTH, w.T(ahead.x) - 4.9, 1); if (ash && Math.abs(ash.x + HEARTH - hk.x) < 48) return lay(ash.x + HEARTH, w.T(ash.x) - 4.9, 1); ash = null; const c = w.camps.find(c => (c.k || w.start) && Math.abs(c.x - hk.x) < 70); if (!c) { fire.visible = false; fire.scale.setScalar(.001); return; } lay(c.fire, w.T(c.fire - HEARTH) - 4.9, 1); }
+  let prep = -1, glowUp = 1, burn = 0;
   const BEATS = [[1.5, 'lace'], [2.7, 'lace'], [3.9, 'lace'], [6.3, 'match']];
   function ready(dt) {
     const t0 = prep; prep += dt; hk.halt = 0; hk.idleT = 20; for (const [t, c] of BEATS) if (t0 < t && prep >= t) onCue(c); glowUp += ((prep > 6.5 ? 1 : 0) - glowUp) * ease(prep > 6.5 ? 1.6 : 6, dt);
     return { pose: prep < .5 ? 'stand' : prep < 4.9 ? 'lace' : 'stand', face: prep < 7.6 ? [1, .55] : [1, .1] };
   }
   function doors(dt) { const c = world.camps.find(c => c.door && Math.abs(c.x - hk.x) < 9); if (!c) return; const to = hk.act && hk.act.open ? 1 : 0; c.swing = (c.swing || 0) + (to - (c.swing || 0)) * ease(2.6, dt); if (to !== c.was && c.was !== undefined) onCue(to ? 'open' : 'close'); c.was = to; c.door.rotation.y = -1.75 * sm(0, 1, c.swing); }
+  const PILLION = new Matrix4().makeTranslation(0, 0, -.46), seatAt = new Matrix4(), seatS = new Vector3(); let stepped = false;
+  function hop(dt) {
+    const R = hk.ride, L = R.L, f = L.who[0], w = world, still = f && f.v < .02; let pose = 'stand', face = null; if (!f) { hk.ride = null; return { pose, face }; }
+    const p = f.men[0], by = x => -(W2(f) + .8) / 4.9, W2 = g => g.z - w.T(g.x); R.k += dt; hk.idleT = Math.max(hk.idleT, 25); const next = n => { R.st = n; R.k = 0; };
+    if (R.st === 0) {
+      walk(dt, false); L.at = (hk.end ?? hk.x) + .33; face = [cl(f.x - hk.x, -2.2, 2.2), f.z - w.T(hk.x)]; if (!T0.focus) { L.lift = 'bye'; next(6); } else if (still && Math.abs(L.at - f.x) < .2) { L.lift = 'wait'; R.t += dt; p.offer = R.t > .3; if (R.t > 1.2) { hk.v = 0; hk.end = null; next(1); } }
+    } else if (R.st === 1) { hk.x += (f.x - .33 - hk.x) * ease(2.5, dt); aside(dt, by()); face = [0, -1]; if (hk.off >= by() && hk.turn < .2 && R.k > .3) { hk.off = by(); hk.ov = 0; hiker.fade(.5); R.up = true; R.u = 0; next(2); } }
+    else if (R.st === 2) { R.u = Math.min(1, R.u + dt / 2.9); p.offer = R.u < .5; if (R.u >= 1 && R.k > 3.5) { const gap = T0.tx - hk.x; L.lift = 'go'; L.left = gap > 26 ? rnd(88, 120) : rnd(60, 84); next(3); } }
+    else if (R.st === 3) { if (T0.run) L.left -= dt; const must = !T0.focus || T0.camp - hk.x < 42 || hk.x > w.total * .82 - 8, good = w.lane(hk.x + 1) < -1.84; if (L.lift === 'go' && (must || L.left < 0 && good)) L.lift = 'halt'; if (L.lift === 'halt' && still) { R.t += dt; if (R.t > 2.9) { R.t = 0; next(4); } } else R.t = 0; }
+    else if (R.st === 4) { R.u = Math.max(0, R.u - dt / 2.6); p.offer = R.u < .62; if (!R.u) { R.up = false; hk.x = f.x - .33; hk.off = by(); hk.yaw = Math.PI; hk.v = hk.ov = 0; hiker.fade(.5); hiker.root.rotation.set(0, hk.yaw, 0); next(5); } }
+    else if (R.st === 5) { p.offer = false; face = [cl(f.x - hk.x, -.4, 3), f.z - w.T(hk.x) + hk.off * 4.9]; if (R.k > .5 && !R.bye) { R.bye = true; Traffic.farewell(L); } if (R.k > 2) L.lift = 'bye'; if (R.k > 3.4) next(6); }
+    else { aside(dt, 0); if (hk.off < .1) walk(dt, T0.focus && T0.run, T0.tx); if (hk.off <= 0) hk.ride = null; }
+    return { pose, face };
+  }
+  function perch(dt) {
+    const R = hk.ride, f = R.L.who[0]; Traffic.step(dt, hk, T0, lv); stepped = true; if (!f || !hk.ride) return 0; const e = R.e = sm(0, 1, R.u), r = hiker.root; seatAt.multiplyMatrices(f.horse.o.saddle.matrixWorld, PILLION).decompose(r.position, r.quaternion, seatS); r.updateMatrixWorld(true);
+    hk.x = f.x - mix(.33, .49, e); hk.off = (.8 * e - .8 - (f.z - world.T(f.x))) / 4.9; hk.yaw = mix(Math.PI, f.yaw, e); hk.v = f.v; hk.turn = 0;
+    gaze.set(hk.x + 9, r.position.y + .9 + .5 * Math.sin(U.uT.value * .21), r.position.z + 5 * Math.sin(U.uT.value * .17)); if (R.u < 1) f.men[0].o.body.bones.head.getWorldPosition(gaze);
+    hiker.step(dt, { v: f.v, pose: 'pillion', climb: R.u < 1 ? R.u : undefined, stow: true, ground: world.walk, look: gaze, wind: U.uWind.value, hold: '' }); return f.v;
+  }
   function stepHiker(dt) {
     const w = world, act = hk.act, campX = T0.camp + (T0.kind === 'stars' && T0.brk ? STARS : 0), hut = act && act.kind === 'hut', prev = [hk.x, w.T(hk.x) + hk.off * -4.9]; let pose = 'stand', face = null, hy = null;
     if (act) {
-      act.t += dt; if (act.st !== 9) hk.v *= 1 - ease(2.5, dt); const camp = act.dur === Infinity, over = T0.scrub ? false : camp ? !T0.brk || (T0.left < (hut ? 17 : 15) && !T0.stay) : act.t > act.dur || !T0.focus; if (hut) embers(); else { fire.position.set(act.x + 1.05, w.h(act.x + 1.05, w.T(act.x) - 4.9) + .02, w.T(act.x) - 4.9); fire.visible = true; }
-      if (!hut) fire.scale.setScalar(camp ? 1 : act.st === 9 ? Math.max(.001, fire.scale.x - (act.st === 9 && hk.off < .6 ? dt * .8 : 0)) : Math.min(1, fire.scale.x + dt * .7));
+      hk.end = null; act.t += dt; if (act.st !== 9) hk.v *= 1 - ease(2.5, dt); const camp = act.dur === Infinity, over = T0.scrub ? false : camp ? !T0.brk || (T0.left < (hut ? 17 : 15) && !T0.stay) : act.t > act.dur || !T0.focus; if (hut) embers(); else { const held = Traffic.hearth, s = act.size = held || camp || act.laid ? 1 : Math.min(1, (act.size || .001) + dt * .7); ash = act; held ? lay(held[0], held[1], s) : lay(act.x + HEARTH, w.T(act.x) - 4.9, s); if (held && act.st < 2) act.lit = true; if (camp && act.had && !Traffic.camp && !(act.come > 0) && T0.left > 200 && Math.random() < .5) act.come = rnd(50, 130); act.had = !!Traffic.camp; if (act.come > 0 && act.st > 0 && act.st < 3 && !over && (act.come -= dt) <= 0) { if (held || Traffic.camp) act.come = 0; else if (Traffic.invite(act.x + HEARTH, w.T(act.x) - 4.9)) { if (!camp) act.dur += 34; } else act.come = 6; } }
       if (hut) {
         if (act.st === 0) { hk.x += (act.x - hk.x) * ease(2.5, dt); if (hk.off < .3 && Traffic.beside && (act.hold = (act.hold || 0) + dt) < 2.5) act.t = 0; else aside(dt, HOFF); act.open = hk.off > HOFF - .55; if (over) act.st = 9; else if (hk.off > HOFF - .08 && !veil) veil = 'in'; }
         else if (act.st === 2) { if (over && !veil) veil = 'out'; }
         else { act.open = hk.off > HOFF - .5; aside(dt, 0); if (hk.off < .1) walk(dt, T0.focus && T0.run, T0.tx); if (hk.off <= 0) hk.act = null; }
       }
-      else if (act.st === 0) { hk.x += (act.x - hk.x) * ease(2.5, dt); if (hk.off < .3 && Traffic.beside && (act.hold = (act.hold || 0) + dt) < 5) act.t = 0; else aside(dt, 1); if (hk.off >= 1) { act.st = 1; act.k = 0; } }
-      else if (act.st === 1) { act.k += dt; pose = act.k > .4 && act.k < 7 ? 'kneel' : 'sit'; face = [1, .12]; if (act.k > 3.4 && !act.lit) { act.lit = true; onCue('match'); } if (act.k > 7.6) act.st = 2; if (over) act.st = 3; }
-      else if (act.st === 2) { pose = act.kind === 'stars' && act.t % 40 > 16 ? 'stars' : Math.sin(act.t * .19) > .82 ? 'sip' : 'sit'; face = [1, .12]; if (over) { act.st = 3; act.k = 0; act.lit = false; for (let i = 0; i < 9; i++) puff(fire.position.x, fire.position.y + .3, fire.position.z, rnd(-.15, .15), rnd(.4, .9), 0, 4, .4, 1.8, [.8, .85, .9], .3); } }
+      else if (act.st === 0) { hk.x += (act.x - hk.x) * ease(2.5, dt); if (hk.off < .3 && Traffic.beside && (act.hold = (act.hold || 0) + dt) < 5) act.t = 0; else aside(dt, act.lit ? 1 : KNEEL); if (hk.off >= (act.lit ? 1 : KNEEL)) { act.st = act.lit ? 2 : 1; act.k = 0; } if (over && hk.off < .5) act.st = 9; }
+      else if (act.st === 1) { act.k += dt; pose = act.k > .4 && act.k < 7 ? 'kneel' : 'stand'; face = act.k > 7.4 ? [1, .12] : [.8, -.75]; if (act.k > 3.4 && !act.struck) { act.struck = true; if (!act.lit) onCue('match'); act.lit = true; } if (act.k > 8) aside(dt, 1); if (hk.off >= 1) act.st = 2; if (over) { act.st = 3; act.k = 0; } }
+      else if (act.st === 2) { pose = act.kind === 'stars' && act.t % 40 > 16 ? 'stars' : Math.sin(act.t * .19) > .82 ? 'sip' : 'sit'; face = [1, .12]; if (over) { act.st = 3; act.k = 0; act.lit = false; if (!Traffic.hearth) for (let i = 0; i < 9; i++) puff(fire.position.x, fire.position.y + .3, fire.position.z, rnd(-.15, .15), rnd(.4, .9), 0, 4, .4, 1.8, [.8, .85, .9], .3); } }
       else if (act.st === 3) { act.k += dt; if (act.k > 1.6) act.st = 9; }
       else { aside(dt, 0); if (hk.off < .3) walk(dt, T0.focus && T0.run, T0.tx); if (hk.off <= 0) hk.act = null; }
-    } else {
-      const near0 = campX - hk.x;
-      if (T0.scrub) hk.v = 0; else if (T0.brk) { if (near0 > .04) walk(dt, true, campX - (near0 < 1 ? PACE * 2 * (1 - near0) : 0)); else { hk.x += (campX - hk.x) * ease(2.5, dt); hk.v *= 1 - ease(2.5, dt); if (T0.left > 25) { beginRest(Infinity, T0.kind); hk.act.x = campX; } } }
+    } else if (hk.ride || Traffic.lift && Traffic.lift.lift === 'call') { hk.ride ||= { L: Traffic.lift, st: 0, k: 0, t: 0, u: 0, e: 0 }; HX.find = false; ({ pose, face } = hop(dt)); embers(); }
+    else {
+      const near0 = campX - hk.x; if (T0.focus && T0.run && T0.left < 70 && T0.kind !== 'hut' && !T0.scrub) greetings(T0.camp + (T0.kind === 'stars' ? STARS : 0), true);
+      if (ahead) { if (!ahead.cold && !Traffic.hearth || !T0.focus || T0.left < 40 || T0.scrub) ahead = null; else if (T0.run && hk.x >= ahead.x - hk.v * .4 - .02) { beginRest(rnd(...EV.campfire.d) + 25); hk.act.x = ahead.x; hk.act.laid = true; if (!ahead.cold) hk.act.come = 0; else onSay(EV.campfire.say); ahead = null; } }
+      if (T0.scrub) hk.v = 0; else if (T0.brk) { if (near0 > .04) walk(dt, true, campX - (near0 < 1 ? PACE * 2 * (1 - near0) : 0)); else { hk.x += (campX - hk.x) * ease(2.5, dt); hk.v *= 1 - ease(2.5, dt); if (T0.left > 25) { beginRest(Infinity, T0.kind); hk.act.x = campX; if (Traffic.camp) hk.act.come = 0; } } }
       else walk(dt, T0.focus && T0.run && !hk.halt && !Kit.still, T0.tx);
       hk.idleT -= dt; if (hk.idleT < 0) { if (hk.halt) { hk.halt = 0; hk.idleT = rnd(50, 130); } else if (!T0.focus || !T0.run || T0.left > 120 && T0.tx - hk.x < 40) { hk.halt = 1; hk.idleT = rnd(5, 9); } } if (on.star && lv.night > .5) hk.halt = 1; if (HX.dress && hk.v < .1) { hk.halt = 0; face = [.5, 1]; } else if (hk.halt) { pose = 'look'; face = [.55, -1]; }
       const got = Kit.stage(dt, hk, w, T0, hiker); if (got && got.pose) { pose = got.pose; face = got.face; } HX.find = got ? got.shot : false;
       embers(); if (prep >= 0) ({ pose, face } = ready(dt));
     }
-    const z = w.T(hk.x) + hk.off * -4.9, dx = hk.x - prev[0], dz = z - prev[1], ds = Math.hypot(dx, dz), v = ds / Math.max(dt, .001), moving = v > .06;
-    const yawT = face && !moving ? Math.atan2(face[0], face[1]) : moving ? Math.atan2(dx, dz) : hk.yaw; let q = yawT - hk.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); hk.yaw += q * ease(3.2, dt);
+    const R = hk.ride, seat = R && R.up; let v = 0; if (seat) v = perch(dt); else {
+    const z = w.T(hk.x) + hk.off * -4.9, dx = hk.x - prev[0], dz = z - prev[1], ds = Math.hypot(dx, dz), moving = (v = ds / Math.max(dt, .001)) > .06;
+    const left = hk.end != null && !act ? hk.end - hk.x : 9, faced = face ? Math.atan2(face[0], face[1]) : null, yawT = face && (!moving || left < .14) ? faced : moving ? Math.atan2(dx, dz) : hk.yaw; let q = yawT - hk.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); hk.yaw += q * ease(3.2, dt); hk.turn = Math.abs(q);
     const seen = vis.t > 0 && vis.t < 40 ? visitor.g.position : Traffic.near && Traffic.near.p; gaze.copy(seen || _v.set(hk.x + 9 * Math.sin(hk.yaw + Math.sin(U.uT.value * .23) * .3), hiker.root.position.y, z + 9 * Math.cos(hk.yaw + Math.sin(U.uT.value * .23) * .3))); gaze.y += seen ? (vis.t > 0 ? .7 : 1.6) : pose === 'stars' ? 9 : 1.5; if (Kit.eye) gaze.copy(Kit.eye); if (prep >= .5 && prep < 4.9) gaze.set(hk.x + .6 * Math.sin(hk.yaw), hiker.root.position.y, z + .6 * Math.cos(hk.yaw));
     const jumped = Math.hypot(hk.x - hiker.root.position.x, z - hiker.root.position.z) > 2; hiker.root.position.set(hk.x, w.walk(hk.x, z), z); hiker.root.rotation.y = hk.yaw; if (jumped) hiker.reset();
-    hiker.step(dt, { v, pose: moving ? 'stand' : pose, ground: w.walk, look: gaze, wave: Traffic.near && Traffic.near.greet, path: hk.off ? undefined : hk.x, wind: U.uWind.value, hold: prep >= 0 && prep < 7.4 ? '' : !act || act.st === 0 || act.st === 9 ? 'poles' : pose === 'stars' ? '' : pose === 'sip' || act.st === 2 ? 'cup' : '' });
-    const fireOn = act && act.lit && act.st < 3 && !hut || lv.inside ? 1 : 0; lv.fire += (fireOn - lv.fire) * ease(fireOn ? .5 : 1.3, dt); flameU.uF.value = lv.inside ? 0 : lv.fire;
+    if (left < 9) END.set(hk.end, 0, w.T(hk.end) + hk.off * -4.9); hiker.step(dt, { v, stop: left < 9 && moving ? END : null, to: face && (!moving || left < 9) ? faced : undefined, back: act && !hut ? .4 : 0, pose: moving ? 'stand' : pose, ground: w.walk, look: gaze, wave: Traffic.near && Traffic.near.greet, path: hk.off ? undefined : hk.x, wind: U.uWind.value, stow: R && R.st > 0 && R.st < 6, hold: prep >= 0 && prep < 7.4 || R && R.st > 0 && R.st < 6 ? '' : !act || act.st === 0 || act.st === 9 ? 'poles' : pose === 'stars' ? '' : pose === 'sip' || act.st === 2 ? 'cup' : '' });
+    }
+    const fireOn = act && act.lit && act.st < 3 && !hut || lv.inside || Traffic.hearth ? 1 : 0; burn += (fireOn - burn) * ease(fireOn ? Traffic.hearth ? 9 : .5 : 1.3, dt); lv.fire = burn * (lv.inside ? 1 : 1 - sm(5, 24, Math.abs(fire.position.x - hk.x))); flameU.uF.value = lv.inside ? 0 : burn;
     const lampOn = lv.night > .62 && !lv.inside && (prep < 0 || prep > 7.2) && !(act && act.st > 0 && act.st < 9) ? 1 : 0; if (lampOn !== hk.lamp) { if (hk.lamp !== undefined) onCue('lamp'); hk.lamp = lampOn; } lv.lamp += (lampOn - lv.lamp) * ease(5, dt);
     const B = hiker.body; hiker.root.updateMatrixWorld(true); B.lens.getWorldPosition(U.uLp.value); B.bones.lamp.getWorldDirection(U.uLd.value); U.uLd.value.y -= .3; U.uLd.value.normalize(); U.uLi.value = lv.lamp * 2.6; B.lens.material.color.setRGB(.1 + 9 * lv.lamp, .1 + 7.6 * lv.lamp, .1 + 5 * lv.lamp);
     const pl = .06 + .94 * Math.max(sm(.15, .6, lv.night), world.e.ice || T0.lit ? .55 : 0, lv.warm) * glowUp; const north = Kit.S.worn.glow; B.lantern.material.color.setRGB((north ? .9 : 5.5) * pl, (north ? 4.6 : 2.7) * pl, (north ? 2.9 : .8) * pl); U.uGc.value[NG - 1].set(north ? '#7fe6c4' : '#ffa24d'); Kit.swing(dt, hiker, v); B.lantern.getWorldPosition(_v); U.uGl.value[NG - 1].set(_v.x, _v.y + .15, _v.z + .75, (north ? mix(.38, .95, sm(.3, .9, lv.night)) : 1.15) * pl * (1 - .6 * lv.fire) * (1 + 1.2 * lv.warm + (prep > 6 ? 1.4 * glowUp : 0)));
@@ -235,7 +269,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
   const lights = []; let lightT = 0;
   function stepLights(dt) {
     if ((lightT -= dt) < 0) { lightT = .4; lights.length = 0; for (const l of [...world.lights(), ...Traffic.lights()]) { if (l[4] >= U.uLamps.value - .5) continue; const d = Math.hypot(l[0] - hk.x - 3, (l[2] - world.T(hk.x)) * .8); if (d < 62) lights.push([d, l]); } lights.sort((a, b) => a[0] - b[0]); }
-    const g = U.uGl.value, lit = U.uLit.value, t = U.uT.value, f = fire.position, fl = .84 + .2 * noise(t * 2.3, 5) + .16 * noise(t * 6.1, 9) + .07 * noise(t * 13, 2); g[0].set(f.x + .05 * Math.sin(t * 13), f.y + .75, f.z + .1, lv.fire * 8.5 * fl);
+    const g = U.uGl.value, lit = U.uLit.value, t = U.uT.value, f = fire.position, fl = .84 + .2 * noise(t * 2.3, 5) + .16 * noise(t * 6.1, 9) + .07 * noise(t * 13, 2); g[0].set(f.x + .05 * Math.sin(t * 13), f.y + .75, f.z + .1, burn * (lv.inside ? 0 : 8.5) * fl);
     const mx = lights.length >= NG - 1 ? lights[NG - 2][0] : 62; for (let i = 1; i < NG - 1; i++) { const l = lights[i - 1]; if (l) g[i].set(l[1][0], l[1][1], l[1][2], l[1][3] * lit * (.95 + .05 * Math.sin(t * 3 + i * 9)) * (1 - sm(mx * .75, mx, l[0]))); else g[i].w = 0; }
   }
   let smokeT = 0, sparkT = 0;
@@ -247,13 +281,13 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     const c = cam.position, set = (k, amt, vy, dx, cx = 0, cy = 1, cz = -17) => { const f = fields[k]; f.o.visible = amt > .004; f.u.uAmt.value = amt; if (f.u.uCt) f.u.uCt.value.set(c.x + cx, c.y + cy, c.z + cz); if (f.u.uDr) { const d = f.u.uDr.value; d.y -= vy * dt; d.x += dx * dt; } }, wi = U.uWind.value;
     set('snow', Math.max(world.e.ice ? .24 : U.uBase.value * .12, lv.snow), .95 + lv.snow * .35, wi * 1.5); set('rain', lv.rain, 0, 0, 2, 0, -20);
     set('leaf', world.e.fall ? cl(world.e.fall[2] + lv.wind * .78) : world.e.ice ? 0 : lv.wind * .16, .55, wi * 1.9); const ff = fields.fly; ff.o.visible = lv.fireflies * lv.night > .02; ff.u.uAmt.value = lv.fireflies * lv.night; ff.u.uCt.value.set(hk.x + 3, U.uGround.value + 1.9, world.T(hk.x) - 6);
-    if ((smokeT -= dt) < 0) { smokeT = .16; for (const s of world.smokes()) if (Math.abs(s[0] - hk.x) < 55 && Math.random() < .34) puff(s[0] + rnd(-.1, .1), s[1], s[2] + rnd(-.1, .1), rnd(-.05, .05), rnd(.75, 1.05), 0, rnd(5, 8), .55, 3.2, [.95, .98, 1], .17); if (lv.fire > .3 && Math.random() < .5) { const f = fire.position; puff(f.x, f.y + 1.1, f.z, rnd(-.08, .08), rnd(.6, .9), 0, rnd(3, 5), .3, 1.7, [.7, .72, .76], .13); } }
+    if ((smokeT -= dt) < 0) { smokeT = .16; const e = world.rail.funnel(); if (e) puff(e[0], e[1], e[2], e[3] * .34, rnd(1.5, 2.2), rnd(-.2, .2), rnd(3.6, 5.4), 1.2, 5.6, [1.42, 1.4, 1.36], .9); for (const s of world.smokes()) if (Math.abs(s[0] - hk.x) < 55 && Math.random() < .34) puff(s[0] + rnd(-.1, .1), s[1], s[2] + rnd(-.1, .1), rnd(-.05, .05), rnd(.75, 1.05), 0, rnd(5, 8), .55, 3.2, [.95, .98, 1], .17); if (lv.fire > .3 && Math.random() < .5) { const f = fire.position; puff(f.x, f.y + 1.1, f.z, rnd(-.08, .08), rnd(.6, .9), 0, rnd(3, 5), .3, 1.7, [.7, .72, .76], .13); } }
     if (lv.fire > .3 && (sparkT -= dt) < 0) { const pop = Math.random() < .035; sparkT = rnd(.05, .22); for (let i = pop ? 12 : 1; i--;) { const f = fire.position; puff(f.x + rnd(-.14, .14), f.y + rnd(.3, .7), f.z + rnd(-.1, .1), rnd(-.25, .25) * (pop ? 2.2 : 1), rnd(.9, 2.1), rnd(-.2, .2) * (pop ? 2 : 1), rnd(.9, 2.6), rnd(.018, .034), .006, [3.6, 1.35, .28], -1.7); } }
     if (lv.rain > .3) for (let i = 0; i < 3; i++) if (Math.random() < lv.rain * dt * 40) { const x = hk.x + rnd(-13, 17), z = world.T(x) + rnd(-9, 6), y = world.h(x, z); puff(x, y + .05, z, 0, .5, 0, .28, .05, .16, [1, 1, 1], .35); }
     U.uStar.value.x = cl(1 - ((on.star || 0) - 1.5) / 2.2); U.uStar.value.y = on.star > 1.5 && on.star < 3.7 ? Math.sin(U.uStar.value.x * Math.PI) * lv.night : 0;
     lv.sea = world.e.sea ? 1 - sm(world.S * .3, world.S * .8, hk.x) : 0; lv.stream = Math.max(1 - sm(3, 34, world.near('rivers', hk.x)), .72 * world.murmur(hk.x)); lv.lake = 1 - sm(4, 26, world.near('lakes', hk.x));
   }
-  const CARD = [-2.4, 6.2, 19.5, 2.2, 2.5, -9], look = new Vector3(), HX = { cast: [], ui: 1, side: 0, dress: false, find: false, away: false, film: false, bar: 0 }; let camSnap = true;
+  const CARD = [-2.4, 6.2, 19.5, 2.2, 2.5, -9], look = new Vector3(), HX = { cast: [], rail: null, ui: 1, side: 0, dress: false, find: false, away: false, film: false, bar: 0 }; let camSnap = true;
   function still(V) {
     const x = hk.x; far.set(x, world.Y(x), world.T(x)); cam.fov = cam.aspect < 1 ? 46 : FOV; cam.updateProjectionMatrix(); cam.position.set(far.x + V[0], far.y + V[1], far.z + V[2]); cam.position.y = Math.max(cam.position.y, world.h(cam.position.x, cam.position.z) + 2.4); look.set(far.x + V[3], far.y + V[4], far.z + V[5]); cam.rotation.order = 'XYZ'; cam.lookAt(look); cam.updateMatrixWorld(); PU.uAp.value = .015;
     _v.copy(hiker.root.position); _v.y += .95; PU.uFoc.value = -_v.applyMatrix4(cam.matrixWorldInverse).z; frame(0);
@@ -262,9 +296,12 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     Post.lens(cam); _v.copy(hiker.root.position); _v.y += .95; _v.project(cam); PU.uC.value.set(cl(_v.x * .5 + .5, .24, .76), cl(_v.y * .5 + .56, .26, .66));
     const q = 84 / Q.shadow, x = hk.x; sun.target.position.set(Math.round((x + 6 + 13 * Math.sin(yaw)) / q) * q, world.Y(x), Math.round((world.T(x) - 9) / q) * q); sun.position.copy(sun.target.position).addScaledVector(P0.ld, 90); sky.position.copy(cam.position);
   }
+  let seen = null, rumble = 0; function stepTrain(dt) {
+    const r = world.rail, n = r.run; if (!n) return; const p = { dx: r.u(hk.x), v: n.v }; if (!n.told) { n.told = true; onTrail('whistle', p); if (seen !== n.q) { seen = n.q; onSay('A train crosses the valley'); } } if ((rumble -= dt) < 0) { rumble = .12; onTrail('train', p); }
+  }
   function stepCam(dt) {
-    if (shot !== null || Director.fixed) return still(shot !== null ? CARD : Director.fixed); if (camSnap) Director.cut(); camSnap = false; const a = hk.act, near = a && a.st > 0 && a.st < 3;
-    Object.assign(HX, { cam, world, hk, T0, v: hk.act ? 0 : hk.v, idle: T0.idle && prep < 0, cast: Traffic.cast(), sky: (on.aurora > 6 || on.star) && lv.night > .5, dy: near && a.kind !== 'hut' ? -.25 : 0, key: prep >= 0 && prep < 8 ? 'prep' : HX.dress ? 'dress' : HX.find && !a ? 'find' : a && a.kind === 'hut' && (hk.off > .2 || a.st === 0) ? 'door' : near ? T0.brk && T0.last ? 'top' : a.kind === 'stars' || on.aurora || on.star ? 'stars' : 'camp' : T0.idle ? 'idle' : 'walk' });
+    if (shot !== null || Director.fixed) return still(shot !== null ? CARD : Director.fixed); if (camSnap) Director.cut(); HX.cut = camSnap; camSnap = false; const a = hk.act, near = a && a.st > 0 && a.st < 3;
+    Object.assign(HX, { cam, world, hk, T0, v: hk.act ? 0 : hk.v, idle: T0.idle && prep < 0, cast: Traffic.cast(), rail: world.rail.run && Math.abs(world.rail.u(hk.x)) < 105 && lv.mist < .6 ? world.rail.u(hk.x) : null, sky: (on.aurora > 6 || on.star) && lv.night > .5, dy: hk.dy += ((hk.ride && hk.ride.up ? .8 * hk.ride.e : near && a.kind !== 'hut' ? -.25 : 0) - hk.dy) * (HX.cut ? 1 : ease(1.6, dt)), key: prep >= 0 && prep < 8 ? 'prep' : HX.dress ? 'dress' : HX.find && !a ? 'find' : a && a.kind === 'hut' && (hk.off > .2 || a.st === 0) ? 'door' : near ? T0.brk && T0.last ? 'top' : a.kind === 'stars' || on.aurora || on.star ? 'stars' : 'camp' : T0.idle ? 'idle' : 'walk' });
     const r = Director.step(dt, HX); PU.uFoc.value = r.foc; PU.uAp.value = r.ap; frame(Director.yaw);
   }
   function guess() {
@@ -292,7 +329,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     if (gap > 400) return; meter.read(gap); const m = meter.ms, k = m > 16.8 ? Math.max(.6, Math.min(.92, Math.sqrt(13.5 / m))) : meter.ext && m && m < 9.5 && meter.n > 420 ? Math.min(1.25, Math.sqrt(12.5 / m)) : 1;
     if (meter.n < 90 || k === 1) return; const to = cl(scale * k, .42, top); if (film && to < .52 && LEVEL.indexOf(Q.tier) + less < 2) { less++; quality(want); } else if (Math.abs(to / scale - 1) > .03) { scale = to; resize(); } meter.reset();
   }
-  const draw = () => { Glass.step(cam); if (lv.inside) Room.draw(cam); else Post.draw(scene, fx, cam, sun); Glass.draw(R3); };
+  const draw = () => { if (!lv.inside) Tracks.flush(R3, hk.x, lv.snow); Glass.step(cam); if (lv.inside) Room.draw(cam); else Post.draw(scene, fx, cam, sun); Glass.draw(R3); };
   function photo(h) {
     const keep = [cam.position.clone(), cam.quaternion.clone(), PU.uShade.value.clone(), fade, cam.fov, PU.uAp.value, camSnap, PU.uFoc.value]; shot = h; P0.first = true; light(0); stepCam(1 / 60); world.update(hk.x, cam.position, Director.yaw); PU.uShade.value.set(0, 0, 0); PU.uFade.value = 0; const look = [PU.uFilm.value, PU.uBar.value]; PU.uFilm.value = PU.uBar.value = PU.uOld.value = 0; if (Q.mir) Post.draw(scene, fx, cam, sun); Post.draw(scene, fx, cam, sun); [PU.uFilm.value, PU.uBar.value] = look;
     const src = R3.domElement, c = document.createElement('canvas'), k = Math.min(src.width / 3, src.height / 2), w = k * 3, hh = k * 2; c.width = 900; c.height = 600; c.getContext('2d').drawImage(src, (src.width - w) / 2, (src.height - hh) / 2, w, hh, 0, 0, 900, 600);
@@ -300,9 +337,9 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
   }
   let sky, last = 0, acc = 0, seg = null, held = false;
   const reveal = () => { if (held) { held = false; fadeTo = 0; } };
-  function place() { hold = 0; Kit.clear(); Traffic.clear(); if (lv.inside) Room.leave(); lv.inside = 0; hk.x = T0.tx; hk.v = 0; hk.ov = 0; hk.off = 0; hk.act = null; hk.halt = 0; lv.fire = 0; camSnap = true; settle(); if (Dog.on) Dog.home(hk); }
+  function place() { hold = 0; ahead = ash = null; burn = 0; Kit.clear(); Traffic.clear(); if (lv.inside) Room.leave(); lv.inside = 0; if (hk.ride) { hk.ride = null; hiker.root.rotation.set(0, hk.yaw, 0); hiker.reset(); } hk.x = T0.tx; hk.v = 0; hk.ov = 0; hk.off = 0; hk.act = null; hk.halt = 0; lv.fire = 0; camSnap = true; settle(); if (Dog.on) Dog.home(hk); Tracks.reset(hk.x, world, Dog.on); }
   function set(s) {
-    const e = REGIONS[s.r], same = world && world.e.id === e.id; seg = s; if (world) world.dispose(); if (!same || !hiker) { if (hiker) { hiker.cone.geometry.dispose(); hiker.cone.material.dispose(); hiker.dispose(); } if (visitor) { scene.remove(visitor.g); visitor.g.traverse(m => m.geometry?.dispose()); } hiker = makeHiker(e); Dog.prepare(1e9); visitor = makeVisitor(e); scene.add(hiker.root, visitor.g); }
+    const e = REGIONS[s.r], same = world && world.e.id === e.id; seg = s; if (world) world.dispose(); if (!same || !hiker) { if (hiker) { hiker.cone.geometry.dispose(); hiker.cone.material.dispose(); hiker.dispose(); } if (visitor) { scene.remove(visitor.g); visitor.g.traverse(m => m.geometry?.dispose()); } hiker = makeHiker(e); Room.brew(); Dog.prepare(1e9); visitor = makeVisitor(e); scene.add(hiker.root, visitor.g); }
     world = World(e, s.L, s.need, s.x); scene.add(world.group); PU.uTint.value.set(e.deep); Traffic.world(world); if (e.fall) { fields.leaf.u.uFa.value.set(e.fall[0]); fields.leaf.u.uFb.value.set(e.fall[1]); } else { fields.leaf.u.uFa.value.set('#8fa04a'); fields.leaf.u.uFb.value.set('#c9b25a'); }
     for (const k in on) delete on[k]; for (const k in lv) if (k !== 'night' && k !== 'inside') lv[k] = 0; bird.t = vis.t = covey.t = -1; covey.f = null; covey.mesh.visible = false; U.uSnow.value = 0; P0.first = true; fade = 1; fadeTo = 0; brisk = false; pendingJump = false; veil = ''; if (prep >= 0) { prep = 0; glowUp = 0; } else glowUp = 1; nextEv = 14; place(); far.set(hk.x, world.Y(hk.x), world.T(hk.x)); cam.position.set(hk.x, 9, 27);
     return Post.warm(scene, fx, cam);
@@ -317,10 +354,10 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     else if (veil) { fadeTo = 1; brisk = true; if (fade > .97) { veil === 'in' ? enter() : leave(); veil = ''; fadeTo = 0; } }
     PU.uFilm.value += ((film ? 1 : 0) - PU.uFilm.value) * ease(2.2, dt); PU.uMx.value = .0155 + .0045 * PU.uFilm.value; HX.film = film; HX.bar = PU.uBar.value = Math.max(0, PU.uBar.value + ((film && HX.away ? api.bar() : -.004) - PU.uBar.value) * ease(1.9, dt));
     fade += (fadeTo - fade) * ease(fadeTo ? 12 : brisk ? 3.4 : 1.6, dt); PU.uFade.value = fade;
-    schedule(dt * ts); light(dt); stepWeather(dt); stepHiker(dt); doors(dt); if (lv.inside) { hiker.root.visible = false; Room.step(dt, T0, lv, on, cam); return dt; } hiker.root.visible = true; Room.prepare(world.e, 2.5); if (Dog.on) Dog.follow(dt, hk, world, lv, T0, vis.t > 0 ? visitor.g.position : null); stepAnimals(dt); stepCam(dt); Traffic.step(dt, hk, T0, lv); world.update(hk.x, cam.position, Director.yaw); stepLights(dt); stepPuffs(dt); return dt;
+    schedule(dt * ts); light(dt); stepWeather(dt); stepHiker(dt); doors(dt); if (lv.inside) { hiker.root.visible = false; Room.step(dt, T0, lv, on, cam); return dt; } hiker.root.visible = true; Room.prepare(world.e, 2.5); if (Dog.on) Dog.follow(dt, hk, world, lv, T0, vis.t > 0 ? visitor.g.position : null); stepAnimals(dt); stepCam(dt); if (!stepped) Traffic.step(dt, hk, T0, lv); stepped = false; world.update(hk.x, cam.position, Director.yaw); stepTrain(dt); stepLights(dt); stepPuffs(dt); return dt;
   }
   const api = {
-    speed: 1, hx: HX, covey, puff, get puffs() { return puffs; }, get fx() { return fx; }, stepPuffs, clearPuffs() { pool.forEach(p => { p.l = 0; }); }, cue: k => onCue(k), FXU, field, G_HID, makeFlame, draw, T0, hk, lv, on, force, ENVS, EV, U, PU, get world() { return world; }, get fps() { return api._f; }, get gl() { return R3; }, get scene() { return scene; }, get cam() { return cam; }, get hiker() { return hiker; }, get drawn() { return acc; },
+    speed: 1, get ahead() { return !!ahead; }, hx: HX, covey, puff, get puffs() { return puffs; }, get fx() { return fx; }, stepPuffs, clearPuffs() { pool.forEach(p => { p.l = 0; }); }, cue: k => onCue(k), FXU, field, G_HID, makeFlame, draw, T0, hk, lv, on, force, ENVS, EV, U, PU, get world() { return world; }, get fps() { return api._f; }, get gl() { return R3; }, get scene() { return scene; }, get cam() { return cam; }, get hiker() { return hiker; }, get drawn() { return acc; },
     init(canvas, level) {
       R3 = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); R3.toneMapping = THREE.NoToneMapping; R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap; Post.init(R3); meter.gl = R3.getContext(); meter.ext = meter.gl.getExtension('EXT_disjoint_timer_query_webgl2');
       scene = new THREE.Scene(); fx = new THREE.Scene(); cam = new THREE.PerspectiveCamera(FOV, 1.7, NEAR, FAR); hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1); sun = new THREE.DirectionalLight(0xffffff, 1); sun.castShadow = true; const s = sun.shadow; Object.assign(s.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 5, far: 190 }); s.bias = -.0006; s.normalBias = .06; s.radius = 3; scene.add(hemi, sun, sun.target);

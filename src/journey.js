@@ -9,6 +9,10 @@ const Journey = (() => {
       if (!v) return; const ok = (a, hi) => REGIONS.map((_, i) => Number.isFinite(a?.[i]) ? cl(a[i], 0, hi) : 0);
       S.r = cl(v.r | 0, 0, N - 1); S.p = ok(v.p, LEN * 3); S.done = ok(v.done, 999).map(Math.floor);
     },
+    merge(v) {
+      const far = q => REGIONS.reduce((s, _, i) => s + (q.done[i] || 0) * LEN + (q.p[i] || 0), 0), old = JSON.parse(JSON.stringify(S)), mine = far(S); api.load(v); const more = far(S) > mine;
+      REGIONS.forEach((_, i) => { const a = old.done[i] || 0, b = S.done[i]; if (a > b || a === b && (old.p[i] || 0) > S.p[i]) { S.done[i] = a; S.p[i] = old.p[i] || 0; } }); if (!more) S.r = old.r;
+    },
     open: r => r < START || r === S.r || !!S.done[r] || (S.p[r] || 0) > 60,
     goal: r => LEN,
     share: r => cl((S.p[r] || 0) / LEN),

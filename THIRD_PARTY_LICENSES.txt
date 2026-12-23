@@ -29,7 +29,18 @@ Big Shoulders Display, digits only, renamed to Trailclock in this project
 
 Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
 
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+Caveat, reduced character set, renamed to Trailhand in this project
+
+Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+
+
+Dancing Script, reduced character set, renamed to Trailscript in this project
+
+Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'.
+
+
+These fonts are licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL
 

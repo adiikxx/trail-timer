@@ -75,7 +75,7 @@ const Dog = (() => {
     const A = at(a), Bn = at(b), Cn = at(c), l1 = Math.hypot(A[0] - Bn[0], A[1] - Bn[1], A[2] - Bn[2]), l2 = Math.hypot(Bn[0] - Cn[0], Bn[1] - Cn[1], Bn[2] - Cn[2]); const p = J[a][0]; R.p[a] = R.p[a] || new Vector3(); R.p[a].copy(bones[a].position).applyQuaternion(R.q[p]).add(R.p[p]);
     const d = v1.copy(to).sub(R.p[a]), L = cl(d.length(), Math.abs(l1 - l2) + .01, l1 + l2 - .002); d.normalize(); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), e = v2.copy(pole).addScaledVector(d, -pole.dot(d)).normalize().multiplyScalar(h).addScaledVector(d, x).add(R.p[a]); point(a, e, A, Bn); point(b, v3.copy(R.p[a]).addScaledVector(d, L), Bn, Cn);
   }
-  const FEET = [['f', 'L', .25], ['f', 'R', .75], ['h', 'L', 0], ['h', 'R', .5]], foot = FEET.map(() => new Vector3()), pole = new Vector3(), hock = new Vector3();
+  const FEET = [['f', 'L', .25], ['f', 'R', .75], ['h', 'L', 0], ['h', 'R', .5]], foot = FEET.map(() => new Vector3()), up = [false, false, false, false], pole = new Vector3(), hock = new Vector3();
   function step(dt, o) {
     g.t += dt; const to = POSE[o.pose], sp = o.pose === 'sleep' || g.last === 'sleep' ? 1.5 : 3.4; g.last = o.pose; for (const k in P) P[k] += (to[k] - P[k]) * ease(sp, dt);
     const v = o.v || 0, stride = .5 + .3 * Math.min(v, 1.8), trot = sm(1.1, 1.5, v), low = sm(.4, .25, P.y); g.ph = (g.ph + v / stride * dt) % 1; g.amt += (sm(.04, .3, v) - g.amt) * ease(7, dt); const br = Math.sin(g.t * (o.pose === 'sleep' ? 1.5 : 2.3)), bob = g.amt * .009 * Math.cos(g.ph * 12.566) * (1 + trot);
@@ -87,8 +87,8 @@ const Dog = (() => {
     if ((g.earT -= dt) < 0) { g.earT = 3 + Math.random() * 9; g.ear[Math.random() * 2 | 0] = 1; } ['L', 'R'].forEach((s, i) => { g.ear[i] *= 1 - ease(7, dt); const k = i ? -1 : 1; world('ear' + s, eul(-.12 * g.amt * Math.sin(g.ph * 12.566), 0, k * (.1 * g.amt * (1 + Math.cos(g.ph * 12.566)) + .5 * g.ear[i] * Math.sin(g.t * 38)))); });
     g.wag += ((o.wag || 0) - g.wag) * ease(2, dt); const wag = Math.sin(g.t * 7.5) * .5 * g.wag + Math.sin(g.t * 1.1) * .1 + .12 * g.amt * Math.sin(g.ph * 6.283); [['t1', .55, 1], ['t2', .5, .8], ['t3', .4, .8]].forEach(([n, a, b], i) => world(n, eul(i ? P.curl : P.tail, (P.sway * a + wag * b) * (i ? 1 : .8), 0)));
     FEET.forEach(([k, s, off], i) => {
-      const sd = s === 'L' ? 1 : -1, f = k === 'f', rest = at(k + 'p' + s), fz = f ? .235 : -.29, ph = (g.ph + mix(off, f === (s === 'L') ? 0 : .5, trot)) % 1, st = .62 - .12 * trot, swing = ph > st, u = swing ? (ph - st) / (1 - st) : ph / st, sl = stride * st * g.amt, dz = swing ? mix(-.5, .5, sm(0, 1, u)) * sl : (.5 - u) * sl, lift = swing ? Math.sin(Math.PI * u) * (.055 + .04 * trot) * g.amt : 0, p = foot[i];
-      const bx = P.bend * (f ? .5 : -.1) * (P.pitch < .3 ? .28 : 0); v3.set(rest[0] + sd * (f ? P.fx : P.hx) + bx, 0, rest[2] + (f ? P.fz : P.hz) + dz); const gy = y ? y(v3) : 0; p.set(v3.x, rest[1] + lift + gy, v3.z);
+      const sd = s === 'L' ? 1 : -1, f = k === 'f', rest = at(k + 'p' + s), fz = f ? .235 : -.29, ph = (g.ph + mix(off, f === (s === 'L') ? 0 : .5, trot)) % 1, st = .62 - .12 * trot, swing = ph > st, u = swing ? (ph - st) / (1 - st) : ph / st, sl = stride * st * g.amt, dz = swing ? mix(-.5, .5, sm(0, 1, u)) * sl : (.5 - u) * sl, lift = swing ? Math.sin(Math.PI * u) * (.055 + .04 * trot) * g.amt : 0, p = foot[i], hit = !swing && up[i] && o.mark; up[i] = swing && g.amt > .4;
+      const bx = P.bend * (f ? .5 : -.1) * (P.pitch < .3 ? .28 : 0); v3.set(rest[0] + sd * (f ? P.fx : P.hx) + bx, 0, rest[2] + (f ? P.fz : P.hz) + dz); const gy = y ? y(v3) : 0; p.set(v3.x, rest[1] + lift + gy, v3.z); if (hit) { const c = Math.cos(D.yaw), n = Math.sin(D.yaw); Tracks.add(Tracks.PAW, sd, D.x + v3.x * c + v3.z * n, D.z - v3.x * n + v3.z * c, D.yaw); }
       if (f) { pole.set(sd * .28 * low, .1 * low, -1).normalize(); limb('fs' + s, 'fe' + s, 'fp' + s, p, pole); }
       else { const a = mix(0, 1, P.flat); hock.set(p.x, p.y + mix(.125, .012, a) + lift * .4, p.z + mix(-.04, -.125, a) - lift * .5); pole.set(sd * .5 * low, .35 * low, 1).normalize(); limb('hs' + s, 'hk' + s, 'hh' + s, hock, pole); point('hh' + s, p, at('hh' + s), at('hp' + s)); }
       const n = k + 'p' + s; qb.setFromEuler(_e.set(lift * 9 * (u < .55 ? 1 : -.4), P.bend * (f ? .5 : 0), 0)); world(n, qc.copy(R.q[J[n][0]]).invert().multiply(qb));
@@ -99,25 +99,25 @@ const Dog = (() => {
   const turn = (to, k, dt) => { let q = to - D.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); D.yaw += cl(q * ease(k, dt), -2.7 * dt, 2.7 * dt); D.yaw = Math.atan2(Math.sin(D.yaw), Math.cos(D.yaw)); return Math.abs(q); };
   function follow(dt, hk, w, lv, T0, seen) {
     if (root.parent !== Scene.scene) Scene.scene.add(root); D.t += dt; const act = hk.act, hz = w.T(hk.x) - 4.9 * hk.off, prep = Scene.prep, fire = act && act.kind !== 'hut' && act.st >= 0 && act.st < 9, door = act && act.kind === 'hut', near = Traffic.near, find = !act && Kit.item && Kit.item.x - hk.x < 4.6 && Kit.item.k < 5.3 ? Kit.item : null; let pose = 'stand', want, wag = 0, aim = null, keep = null; if (D.px != null && (act || near || find || hk.v < .1 || hk.x - D.x > 1.5)) { D.px = null; D.sniff = 35 + Math.random() * 60; }
-    if (fire && (act.st > 0 || hk.off > .4)) { tgt.set(act.x + .28, 0, w.T(act.x) - 4.9 + .98); keep = .95; }
+    if (fire && (act.st > 0 || hk.off > .4)) { const near = act.st > 1 && act.t > 9; tgt.set(act.x + HEARTH - (near ? 1.5 : 1.8), 0, w.T(act.x) - 4.9 + (near ? 1.08 : 1.5)); keep = near ? 1.5 : 1.7; }
     else if (find) { const by = D.x > hk.x + .85; tgt.x = by ? find.x + .78 : hk.x + 1.7; tgt.z = w.T(tgt.x) + (by ? -.34 : .74); keep = -1.22; }
     else if (door) tgt.set(hk.x - .25, 0, hz + (hk.off > .1 ? .85 : .6));
     else {
-      if (hk.v > .3 && !near && (D.sniff -= dt) < 0) { if (D.sniff > -5.5 && hk.x - D.x < 1.5) { D.px = D.px ?? D.x + .5; } else { D.sniff = 35 + Math.random() * 60; D.px = null; D.lead = Math.random() < .6 ? .9 : -.75; } } const calmly = hk.v < .1; D.still = calmly ? D.still + dt : 0;
-      const off = D.z - w.T(D.x), back = D.x < hk.x - .6, lead = near ? -1.05 : calmly ? .5 : back && off < .42 ? -.8 : D.lead, sd = near && back ? .12 : calmly ? .5 : D.side; tgt.set(D.px != null ? D.px : hk.x + lead, 0, 0); tgt.z = w.T(tgt.x) + (D.px != null ? .85 : sd); if (calmly && D.x < hk.x + .25 && D.z - hz < .62) { tgt.x = hk.x + .1; tgt.z = hz + .84; }
+      if (hk.v > .3 && !near && (D.sniff -= dt) < 0) { if (D.sniff > -5.5 && hk.x - D.x < 1.5) { D.px = D.px ?? D.x + .5; } else { D.sniff = 35 + Math.random() * 60; D.px = null; D.lead = Math.random() < .6 ? .9 : -.75; } } const calmly = hk.v < .1, rides = hk.ride && hk.ride.up; D.still = calmly ? D.still + dt : 0;
+      const off = D.z - w.T(D.x), back = D.x < hk.x - .6, lead = rides && !calmly ? 2.7 : near ? -1.05 : calmly ? .5 : back && off < .42 ? -.8 : D.lead, sd = rides && !calmly ? .3 : near && back ? .12 : calmly ? .5 : D.side; tgt.set(D.px != null ? D.px : hk.x + lead, 0, 0); tgt.z = w.T(tgt.x) + (D.px != null ? .85 : sd); if (calmly && D.x < hk.x + .25 && D.z - hz < .62) { tgt.x = hk.x + .1; tgt.z = hz + .84; }
     }
     const dx = tgt.x - D.x, dz = tgt.z - D.z, gap = Math.hypot(dx, dz), run = hk.off > .02 && !fire ? .5 : hk.v; if (gap > 7) { D.x = tgt.x; D.z = tgt.z; D.v = 0; D.yaw = 1.57; }
     const moving = hk.v > .12 && !fire && !find, dir = moving ? Math.atan2(Math.max(.75, dx + .9), cl(dz, -.6, .6)) : Math.atan2(dx, dz), front = Math.cos(dir - D.yaw); want = moving ? cl((D.px != null ? 0 : hk.v) + dx * .9, 0, 1.9) : gap < (D.v > .05 ? .06 : .3) ? 0 : cl(gap * 1.3 + .12, 0, 1.9); if (D.px != null && dx < .15) want = 0; if (!moving && want > 0) want *= cl(.3 + front, .14, 1);
     D.v += (want - D.v) * ease(want > D.v ? 3 : 4.5, dt); if (D.v < .02 && !want) D.v = 0; if (D.v > .05) turn(dir, 3.2, dt); D.x += Math.sin(D.yaw) * D.v * dt; D.z += Math.cos(D.yaw) * D.v * dt;
     if (D.v < .08) {
-      if (fire) { turn(keep, 1.6, dt); pose = act.st < 2 || act.t < 14 ? 'sit' : T0.kind === 'stars' || act.t % 70 < 26 ? 'lie' : 'sleep'; aim = pose === 'sleep' ? null : face.set(act.x + 1.05, w.h(act.x, D.z) + .5, w.T(act.x) - 4.9); }
+      if (fire) { turn(keep, 1.6, dt); pose = act.st < 2 || act.t < 14 ? 'sit' : T0.kind === 'stars' || act.t % 70 < 26 ? 'lie' : 'sleep'; aim = pose === 'sleep' ? null : face.set(act.x + HEARTH, w.h(act.x, D.z) + .5, w.T(act.x) - 4.9); }
       else if (find) { turn(keep, 3, dt); pose = find.k < 0 && D.t % 5 < 1.6 ? 'sniff' : 'sit'; aim = find.k > 2.7 ? face.set(hk.x, w.h(hk.x, hz) + 1.6, hz) : find.mesh.position; wag = 1; }
       else if (D.px != null) pose = 'sniff';
       else if (!door && D.still > .9 && (prep < 0 || prep < 6.9)) { pose = D.still > 120 && !T0.idle ? 'lie' : 'sit'; turn(T0.idle ? 1.05 : 1.3, 1.2, dt); aim = (D.t * .11 + 1.2) % 2 < 1.15 || prep >= 0 ? face.set(hk.x, w.h(hk.x, hz) + 1.6, hz) : null; wag = prep >= 0 ? 1 : aim ? .45 : 0; }
       else if (prep >= 6.9) wag = 1;
     } else { wag = door ? .6 : .12; if (seen && Math.abs(seen.x - D.x) < 14) aim = seen; else if (near) aim = face.copy(near.p).setY(near.p.y + 1.1); }
     const G = w.walk, y = G(D.x, D.z), s = Math.sin(D.yaw), c = Math.cos(D.yaw), slope = (G(D.x + s * .25, D.z + c * .25) - G(D.x - s * .25, D.z - c * .25)) / .5; root.position.set(D.x, y, D.z); root.rotation.set(0, D.yaw, 0);
-    show(5); step(dt, { pose, v: D.v, wag, look: aim, ground: p => cl(G(D.x + p.x * c + p.z * s, D.z - p.x * s + p.z * c) - y, -.12, .12) }); bones.body.rotation.x -= slope * .7 * (P.y > .4 ? 1 : 0);
+    show(5); step(dt, { pose, v: D.v, mark: true, wag, look: aim, ground: p => cl(G(D.x + p.x * c + p.z * s, D.z - p.x * s + p.z * c) - y, -.12, .12) }); bones.body.rotation.x -= slope * .7 * (P.y > .4 ? 1 : 0);
   }
   const show = n => { const k = Math.min(LAYERS, n); shell.geometry.setDrawRange(0, shell.per * k); FUR.u.uFur.value = LAYERS / k * .82; };
   const api = {

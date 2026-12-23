@@ -1,6 +1,6 @@
 'use strict';
 const Traffic = (() => {
-  const kinds = ['hikers', 'friend', 'group', 'rider', 'coach'], FILE = -1, OUTER = -1.85, TOP = PACE * 1.45, AWAY = .16 * 4.9;
+  const kinds = ['hikers', 'friend', 'group', 'rider', 'coach', 'lift'], RIDE = 1.28, SEATS = [.08, -.96, -2.06], FILE = -1, OUTER = -1.85, TOP = PACE * 1.45, AWAY = .16 * 4.9;
   const ease = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), toward = (a, b, m) => a + cl(b - a, -m, m), some = (a, b) => a + Math.random() * (b - a);
   let scene, cam, sun, say, snd, W, hk, T0, lv, R = rng(1), seed = Math.random() * 1e6 | 0, rivers = [], glow = 0;
   const list = [], feet = [], asked = [], H = { x: 0, d: 0, v: 0, dir: 1, k: 0, head: new Vector3() };
@@ -40,7 +40,7 @@ const Traffic = (() => {
     }
     f.spent = performance.now() - t; return f;
   }
-  function finish(f) { const t = performance.now(); f.o = f.o || Motion.make(Body.make(f.body), { poles: f.poles }); f.root = f.o.root; f.root.removeFromParent(); stock[f.kind].push(f); cost[f.kind] = f.spent + performance.now() - t; return f; }
+  function finish(f) { const t = performance.now(); f.o = f.o || Motion.make(Body.make(f.body), { poles: f.poles, cup: f.kind === 'walk' }); f.root = f.o.root; f.root.removeFromParent(); stock[f.kind].push(f); cost[f.kind] = f.spent + performance.now() - t; return f; }
   let plan = null; const make = kind => finish(design(kind)), plot = kind => { plan = design(kind); if (plan.o) { finish(plan); plan = null; } };
   const flame = new THREE.MeshBasicMaterial({ color: 0x1a1410 });
   const drop = f => { if (f.flames) f.flames.forEach(m => { m.removeFromParent(); m.geometry.dispose(); }); f.o.dispose(); };
@@ -73,7 +73,7 @@ const Traffic = (() => {
   const keep = (d, x) => { const b = 1 - sm(7.6, 7.6 + 5 * Math.max(1, -d), W.river(x)); return b ? mix(d, cl(d, -.75, .75), b) : d; };
   const narrow = (a, b, r) => { for (const x of rivers) if (x > a - r && x < b + r) return true; return false; };
   function inWay(f, r, half, t, g, v) { const s = (g.x - f.x) * f.dir, q = (g.x - r) * f.dir, to = g.dir * f.dir < 0; return s > -f.len - 1 && (Math.abs(q) <= half || (q < 0 ? !to : to && (q - half) / v < t)); }
-  function isFree(f, r, half, t) { if (inWay(f, r, half, t, H, TOP)) return false; for (const g of feet) if (g.E !== f.E && inWay(f, r, half, t, g, Math.max(g.v, .5) * 1.1)) return false; return true; }
+  function isFree(f, r, half, t) { if (!(f.E.lift && hk.ride) && inWay(f, r, half, t, H, TOP)) return false; for (const g of feet) if (g.E !== f.E && inWay(f, r, half, t, g, Math.max(g.v, .5) * 1.1)) return false; return true; }
   function line(f, u, at, half, v) {
     for (const r of rivers) { const a = (r - f.x) * f.dir - at; if (a < -.7 || a > 9 || f.over === r) continue; if (isFree(f, r, half, (a + at * 2 + f.len) / v)) { if (a < .4) f.over = r; } else u = Math.min(u, Math.sqrt(1.3 * Math.max(0, a - .1))); }
     if (f.over !== null && (f.x - f.over) * f.dir > at + f.len) f.over = null; return u;
@@ -92,6 +92,32 @@ const Traffic = (() => {
     f.v = toward(f.v, go, h * (go > f.v ? f.hurry ? 2.6 : .9 : 1.8)); if (f.v < .05 && go < .05) f.v = 0;
     f.s += (cl((to - f.d) * 1.1, -.42, .42) * Math.min(f.v, 1.1) - f.s) * ease(3.5, h); const k = W.T(f.x + .5) - W.T(f.x - .5);
     f.x += f.dir * f.v * h / Math.hypot(1, k); f.d += f.s * h; room(f, H, .64, .4 * h); for (const g of feet) if (g !== f) room(f, g, .58, (f.v ? .3 : .1) * h); const y = f.v > .08 ? Math.atan2(f.dir * f.v, f.dir * f.v * k + f.s) : f.face; if (y !== null) f.yaw += cl(wrap(y - f.yaw) * ease(4.5, h), -2.4 * h, 2.4 * h);
+  }
+  const WAYS = [() => [[1.5, 3.1], [1.15, 1.6], [.9, .7]], () => [[2.35, 3], [2.35, .9], [1.95, -.4], [1.13, -.57]], d => d < 0 ? [[2.7, 3], [2.6, .5], [2.2, -1.3], [1, -2.15], [.12, -1.95], [.07, -1.25]] : [[-2.7, 3], [-2.5, .5], [-2.1, -.6], [-1.05, -.68]]];
+  const seatOf = i => { const a = SEATS[i]; return [Math.cos(a) * HEARTH, Math.sin(a) * HEARTH]; }, camp = () => list.find(E => E.kind === 'camp') || null, settled = f => f.st === 2 && f.sat > 1.5;
+  function gathers(E, x, z) { E.kind = 'camp'; E.move = campers; E.at = [x, z]; E.met = E.bye = E.up = false; E.stay = some(150, 320); E.stand = 0; E.slow = false; E.pace = E.pace || E.v; E.who.forEach((f, i) => { const s = seatOf(i); f.st = 0; f.leg = 0; f.sat = 0; f.low = 0; f.cup = false; f.wait = 0; f.back = .4; f.loop = some(30, 44); f.way = [...WAYS[i](E.dir), s]; f.turn = Math.atan2(-s[0], -s[1]); }); }
+  function stroll(f, h) {
+    const E = f.E, p = f.way[f.leg], last = f.leg === f.way.length - 1, z = W.T(f.x) + f.d, a = E.at[0] + p[0] - f.x, b = E.at[1] + p[1] - z, r = Math.hypot(a, b); if (last ? r < .02 : r < .42) { if (last) return true; f.leg++; return false; }
+    const to2 = Math.atan2(a, b), q = wrap(to2 - f.yaw), dir = last && r < .5 ? to2 : f.yaw + cl(q * ease(4.5, h), -2.6 * h, 2.6 * h); f.yaw += cl(q * ease(4.5, h), -2.6 * h, 2.6 * h); let left = r; for (let i = f.leg + 1; i < f.way.length; i++) left += Math.hypot(f.way[i][0] - f.way[i - 1][0], f.way[i][1] - f.way[i - 1][1]); if (f.st === 4) left = 9;
+    const u = Math.min(E.pace, Math.sqrt(1.5 * left) + .03) * cl(1.2 - Math.abs(q) * .8, .15, 1); f.v = toward(f.v, u, h * (u > f.v ? 1 : 2.4)); const s = Math.min(f.v * h, last ? r : 9); f.x += Math.sin(dir) * s; f.d = z + Math.cos(dir) * s - W.T(f.x); return false;
+  }
+  function campers(E, h) {
+    const w = E.who; for (let i = 0; i < w.length; i++) {
+      const f = w[i]; if (f.st === 0) { const a = (E.at[0] + f.way[0][0] - f.x) * f.dir; if (a > .5) { let u = E.pace; if (i && w[i - 1].st === 0) u = cl(w[i - 1].v + ((w[i - 1].x - f.x) * E.dir - f.gap) * .6, 0, E.pace * 1.35); walk(f, Math.min(u, Math.sqrt(2 * a) + .5), FILE + f.j, h); continue; } f.st = 1; f.leg = 1; const k = feet.indexOf(f); if (k >= 0) feet.splice(k, 1); }
+      if (f.st === 1 && stroll(f, h)) { f.st = 2; f.v = 0; } else if (f.st === 2) { f.v = 0; f.yaw += wrap(f.turn - f.yaw) * ease(3.2, h); } else if (f.st === 3) { f.v = 0; if ((f.wait -= h) < 0) { f.st = 4; f.leg = 0; } } else if (f.st === 4 && stroll(f, h)) f.st = 5; else if (f.st === 5) f.v = toward(f.v, 0, h);
+    }
+    if (w.every(f => f.st === 5)) { E.kind = 'hikers'; E.move = party; for (const f of w) { f.dir = E.dir; f.face = null; f.st = 0; f.low = 0; f.cup = false; f.loose = -.3 + f.j; f.s = 0; feet.push(f); } }
+  }
+  function gather(E, dt) {
+    const w = E.who, a = hk.act, here = !!a && a.kind !== 'hut' && a.st > 0 && a.st < 4 && Math.abs(a.x + HEARTH - E.at[0]) < 1; if (here && a.st === 2) E.met = true;
+    if (!here && w.every(f => f.st === 0) && hk.act === null) { E.kind = 'hikers'; E.move = party; return; }
+    for (const f of w) {
+      if (f.hi === 1 || !(f.st === 2 && (f.hi === 2 || !here && E.met))) greet(f, f, dt); else f.eyes = false; if (f.st !== 2) { f.pose = 'stand'; f.low += (0 - f.low) * ease(3, dt); continue; }
+      if (Math.abs(wrap(f.turn - f.yaw)) < .3 || f.sat > 0) f.sat += dt; f.low += ((f.sat > .7 ? 1 : 0) - f.low) * ease(2.2, dt); const u = (f.sat + f.k * 5) % f.loop; f.cup = f.sat > 11 && u > 7; f.pose = f.sat <= 0 ? 'stand' : f.sat < 9 || u < 6.4 ? 'warm' : f.cup && (u > 14 && u < 19 || u > 26 && u < 31) ? 'sip' : 'sit';
+    }
+    if (E.hosts && !E.told && Math.abs(H.x - E.at[0]) < 14) { E.told = true; say(w.length > 1 ? `${['', 'Two', 'Three'][w.length - 1]} hikers are resting by a fire` : 'Someone is resting by a fire'); }
+    if (E.met && here && a.st === 3 && !E.bye) { E.bye = true; w.forEach((f, i) => { if (f.st === 2) hello(f, f, true), f.hiT += i * .35; }); }
+    if (E.met && here && a.dur === Infinity && (E.stay -= dt) < 0 && !E.up && rest() > 45 && w.every(settled)) { E.up = true; w.forEach((f, i) => { f.st = 3; f.wait = 2.2 + i * 1.1; f.cup = false; hello(f, f, true); f.way = [...WAYS[i](E.dir).slice().reverse(), [WAYS[i](E.dir)[0][0] + E.dir * .7, 3.75]]; if (E.dir > 0 !== WAYS[i](E.dir)[0][0] > 0) f.way = [...WAYS[i](E.dir).slice().reverse(), [WAYS[i](E.dir)[0][0] + .8, 3.8]]; }); }
   }
   const company = E => { const a = E.who[0]; for (const g of feet) if (g.E !== E && Math.abs(g.x - a.x) < 13) return true; return false; };
   function party(E, h) {
@@ -122,11 +148,17 @@ const Traffic = (() => {
   }
 
   const road = (E, x) => W.lane(x) * (E.fire === null ? 1 : sm(5, 13, Math.abs(x - E.fire)));
+  const lifted = () => list.find(E => E.lift && E.lift !== 'bye') || null, clear = x => W.lane(x) < -1.84;
+  const fit = () => T0.focus && T0.run && !T0.scrub && !hk.act && !hk.ride && !Kit.item && !Scene.ahead, suits = () => fit() && T0.left > 330 && T0.camp - H.x > 150 && W.total * .82 - H.x > 135;
+  function ferry(E, f) {
+    const a = H.x - f.x; if (E.lift === 'come') { if (!fit() || a < 2.5 || E.late && E.t - E.late > 50) { E.lift = 'bye'; return E.v; } if (a < 8.5 && clear(H.x) && clear(H.x + 1.6)) { E.lift = 'call'; E.at = H.x + 1; say(W.e.ice ? 'The rider stops and offers you a lift through the snow' : 'The rider stops and offers you a lift'); hello(f.men[0], f, true); } else if (a < 9) { E.late ||= E.t; return Math.min(E.v, Math.max(0, H.v + (a - 7.5) * .5)); } }
+    if (E.lift === 'come' || E.lift === 'bye') return E.v; if (E.lift === 'call') return Math.min(E.v, Math.sqrt(1.7 * Math.max(0, E.at - f.x - .02)) + .02); return E.lift === 'go' && T0.run ? RIDE : 0;
+  }
   function ride(E, h) {
     for (let i = 0; i < E.who.length; i++) {
       const f = E.who[i]; let u = E.v * (1 + .03 * Math.sin(E.t * .3 + f.k)); if (i) { const l = E.who[i - 1]; u = cl(l.v + ((l.x - f.x) * f.dir - f.gap) * .5, 0, E.v * 1.15); }
       for (const o of list) if (o !== E && o.ride) for (const g of o.who) { const a = (g.x - f.x) * f.dir - g.len - 3; if (a > -4 && a < 12) u = Math.min(u, Math.max(0, g.v + a * .4)); }
-      u = line(f, u, 24, 21, E.v); f.v = toward(f.v, u, h * (u > f.v ? .5 : 1)); if (f.v < .06 && u < .06) f.v = 0; if (!f.v) continue;
+      u = line(f, u, 24, 21, E.v); if (E.lift) u = Math.min(u, ferry(E, f)); f.v = toward(f.v, u, h * (u > f.v ? .5 : 1)); if (f.v < .06 && u < .06) f.v = 0; if (!f.v) continue;
       const x = f.x, z = f.z; f.x += f.dir * f.v * h / Math.hypot(1, W.T(x + .5) - W.T(x - .5)); f.d = road(E, f.x); f.z = W.T(f.x) + f.d; f.yaw += wrap(Math.atan2(f.x - x, f.z - z) - f.yaw) * ease(7, h);
       if (f.car) { const a = f.x - f.cx, b = f.z - f.cz, l = Math.hypot(a, b) || 1, k = 1 - f.car.o.reach / l; f.cx += a * k; f.cz += b * k; f.cyaw = Math.atan2(f.x - f.cx, f.z - f.cz); }
     }
@@ -140,15 +172,15 @@ const Traffic = (() => {
     if (p.eyes) p.look.copy(H.head);
   }
   function talk(E, dt) {
-    const w = E.who, n = w.length, all = E.kind === 'group' ? n + 1 : n; if (all < 2) return; if ((E.turn -= dt) < 0) { E.turn = some(2.5, 6.5); E.speaker = Math.random() * all | 0; }
+    const w = E.who, n = w.length, all = E.kind === 'group' || E.kind === 'camp' && E.met && sits() ? n + 1 : n; if (all < 2) return; if ((E.turn -= dt) < 0) { E.turn = some(2.5, 6.5); E.speaker = Math.random() * all | 0; }
     for (let i = 0; i < n; i++) {
       const f = w[i]; if ((f.glance -= dt) < 0) { f.glance = some(1.1, 3.4); f.at2 = Math.random() < .58 ? E.speaker !== i ? E.speaker : (i + 1 + (Math.random() * (all - 1) | 0)) % all : -1; }
-      if (f.eyes || f.at2 < 0) continue; const g = f.at2 < n ? w[f.at2] && w[f.at2].head : H.head; if (g && g !== f.head && Math.abs(wrap(Math.atan2(g.x - f.x, g.z - f.z) - f.yaw)) < 1.8) { f.look.copy(g); f.eyes = true; }
+      if (f.eyes || f.at2 < 0 || E.kind === 'camp' && f.st !== 2) continue; const g = f.at2 < n ? w[f.at2] && w[f.at2].head : H.head; if (g && g !== f.head && Math.abs(wrap(Math.atan2(g.x - f.x, g.z - f.z) - f.yaw)) < 1.8) { f.look.copy(g); f.eyes = true; }
     }
   }
   function attention(dt) {
     reply -= dt; gaze.t -= dt; let best = null, score = 9;
-    for (const E of list) for (let i = 0; i < E.who.length; i++) { const f = E.who[i], along = E.kind === 'group' && E.joined && !E.going; for (const p of f.men) {
+    for (const E of list) for (let i = 0; i < E.who.length; i++) { const f = E.who[i], along = E.kind === 'group' && E.joined && !E.going || E.kind === 'camp' && E.who[i].st === 2; if (E.lift && hk.ride && hk.ride.up) continue; for (const p of f.men) {
       const a = p.head.x - H.head.x, b = p.head.z - H.head.z, r = Math.hypot(a, b); if (r > (H.d < -3 ? 8 : 6.4) || Math.abs(wrap(Math.atan2(a, b) - hk.yaw)) > 1.9 || along && i !== E.speaker) continue;
       const s = r - (p.hi === 1 ? 9 : 0) - (p === gaze.f ? 2 : 0); if (s < score) { score = s; best = p; }
     } }
@@ -160,13 +192,13 @@ const Traffic = (() => {
   function emit(n, x, z, v, kind) { P.dx = x - H.x; if (Math.abs(P.dx) > 34) return; P.dz = z - W.T(H.x) - H.d; P.v = v; P.kind = kind; snd(n, P); }
 
   const S = { v: 0, pose: 'stand', ground: null, look: null, wave: false, wind: 0, hold: '' }, SH = { v: 0, ground: null, wind: 0, look: null, wait: false }, SV = { v: 0, ground: null };
-  function pose(p, f, what, dt) {
-    S.v = f.v; S.pose = what; S.look = p.eyes ? p.look : null; if (p.hi === 1 && p.how === 'nod') p.look.y -= 1.3 * Math.sin(Math.PI * cl(p.hiT / .9)); S.wave = p.hi === 1 && p.how === 'wave'; S.hold = p.poles ? 'poles' : ''; p.o.step(dt, S);
-    if (p.lamp) { p.o.body.lens.material.color.setRGB(.1 + 8.9 * glow, .1 + 7.5 * glow, .1 + 4.9 * glow); if (glow > .01) { p.o.body.bones.lamp.getWorldPosition(_v); p.glow[0] = _v.x + Math.sin(f.yaw) * .9; p.glow[1] = _v.y - .5; p.glow[2] = _v.z + Math.cos(f.yaw) * .9; } p.glow[3] = 1.15 * glow; }
+  function pose(p, f, what, dt) { const lit = glow;
+    S.v = f.v; S.pose = what; S.look = p.eyes ? p.look : null; if (p.hi === 1 && p.how === 'nod') p.look.y -= 1.3 * Math.sin(Math.PI * cl(p.hiT / .9)); S.wave = p.hi === 1 && p.how === 'wave'; S.hold = p.cup ? 'cup' : p.st === 2 && p.low > .02 ? '' : p.poles ? 'poles' : ''; S.back = p.st === 2 || p.st === 3 ? .4 : 0; S.offer = !!p.offer; p.o.step(dt, S);
+    if (p.lamp) { const glow = lit * (1 - (p.low || 0)); p.o.body.lens.material.color.setRGB(.1 + 8.9 * glow, .1 + 7.5 * glow, .1 + 4.9 * glow); if (glow > .01) { p.o.body.bones.lamp.getWorldPosition(_v); p.glow[0] = _v.x + Math.sin(f.yaw) * .9; p.glow[1] = _v.y - .5; p.glow[2] = _v.z + Math.cos(f.yaw) * .9; } p.glow[3] = 1.15 * glow; }
     if (p.lantern) { const k = .06 + .94 * glow; p.o.body.lantern.material.color.setRGB(5.5 * k, 2.7 * k, .8 * k); if (glow > .01) { p.o.body.lantern.getWorldPosition(_v); p.glow[0] = _v.x; p.glow[1] = _v.y + .1; p.glow[2] = _v.z + .4; } p.glow[3] = 1.1 * glow; }
   }
   function show(E, f, dt) {
-    if (!E.ride) { const r = f.root; f.z = W.T(f.x) + f.d; r.position.set(f.x, W.walk(f.x, f.z), f.z); r.rotation.y = f.yaw; f.head.set(f.x, r.position.y + 1.6 * f.shape.size, f.z); return pose(f, f, f.v ? 'stand' : f.pose, dt); }
+    if (!E.ride) { const r = f.root; f.z = W.T(f.x) + f.d; r.position.set(f.x, W.walk(f.x, f.z), f.z); r.rotation.y = f.yaw; { const q = f.low || 0; f.head.set(f.x - .4 * q * Math.sin(f.yaw), r.position.y + mix(1.6, 1.08, q) * f.shape.size, f.z - .4 * q * Math.cos(f.yaw)); } return pose(f, f, f.v ? 'stand' : f.pose, dt); }
     const r = f.horse.root; r.position.set(f.x, W.walk(f.x, f.z), f.z); r.rotation.y = f.yaw;
     if (f.car) { const c = f.car.root; c.position.set(f.cx, W.walk(f.cx, f.cz), f.cz); c.rotation.y = f.cyaw; SV.v = f.v; f.car.o.step(dt, SV); }
     for (const p of f.men) { p.o.body.bones.head.getWorldPosition(p.head); pose(p, f, p.pose, dt); }
@@ -175,8 +207,9 @@ const Traffic = (() => {
     if (f.car) { if ((f.roll += dt) > .1) { f.roll = 0; emit('coach', f.cx, f.cz, f.v, f.car.o.kind); } if (glow > .01) f.car.o.lamps.forEach((n, i) => { n.getWorldPosition(_v); const g = i ? f.car.glow2 : f.car.glow; g[0] = _v.x; g[1] = _v.y; g[2] = _v.z; }); f.car.glow[3] = f.car.glow2[3] = 1.7 * glow; }
   }
   function live(E, dt) {
-    E.t += dt; const w = E.who;
+    E.t += dt; const w = E.who; if (E.kind === 'camp') { gather(E, dt); return talk(E, dt); }
     for (const f of w) for (const p of f.men) { if (E.kind !== 'group' || !E.joined || p.hi === 1) greet(p, f, dt); else p.eyes = false; }
+    if (E.lift && E.lift !== 'come' && E.lift !== 'bye') { const p = w[0].men[0], up = hk.ride && hk.ride.up; p.eyes = !up || E.t % 13 < 2.2; if (p.eyes) p.look.copy(H.head); }
     if (!E.ride) talk(E, dt);
     if (E.slow) { E.idle = H.v < .05 ? E.idle + dt : 0; E.away = E.idle > 22 && w[0].x > H.x; if (E.away) E.stand = 0; if (E.stand > 0) { E.stand -= dt; for (const f of w) { f.face = Math.PI - .3 * f.dir + f.j * 3; f.pose = f.k > 3 && E.stand > 1 ? 'look' : 'stand'; } } else if (!E.away && (E.stroll -= dt) < 0) { E.stroll = some(14, 26); if (Math.abs(w[0].x - H.x) > 4 && W.river(w[0].x) > 9) E.stand = some(7, 13); } }
     if (E.kind !== 'group') return;
@@ -188,13 +221,13 @@ const Traffic = (() => {
     if (E.ahead && E.left < 0 && narrow(H.x - 4, H.x + 24, 9)) E.left = 3;
     if (!E.going && (off || camp || E.idle > E.patience || E.joined && E.left < 0 && !list.some(o => o.ride))) { E.going = true; E.back = E.ahead && !off && !camp && T0.run && Math.random() < .75; w.forEach((f, i) => { f.delay = off ? 0 : .9 + i * .35 + some(0, .3); f.hi = 0; f.polite = true; f.late = 0; f.waves = f.poles < 2; f.face = null; if (f.x > H.x || E.back) hello(f, f, f.waves); }); }
   }
-  const gone = (f, dt) => { const s = f.x - H.x, tail = f.x - f.dir * f.len, r = s > 0 ? f.shadow : 3; if (seen(f.x, f.d, r) || f.len && seen(tail, f.d, r)) { f.away = 0; return false; } f.away += dt; const E = f.E, nearing = (E.slow || E.ahead) && f.dir > 0 ? s > 0 && !E.going : s * f.dir < 0; return nearing ? f.away > 150 || f.away > 5 && Math.abs(s) > 75 : Math.abs(s) > 26 + f.len || f.away > 70; };
-  function leave(E, f) { if (E.ride) { for (const p of f.men) put(p); if (f.car) put(f.car); put(f.horse); } else { put(f); feet.splice(feet.indexOf(f), 1); } }
+  const gone = (f, dt) => { if (f.E.lift && f.E.lift !== 'bye') return false; const s = f.x - H.x, tail = f.x - f.dir * f.len, r = s > 0 ? f.shadow : 3; if (seen(f.x, f.d, r) || f.len && seen(tail, f.d, r)) { f.away = 0; return false; } f.away += dt; const E = f.E, nearing = (E.slow || E.ahead) && f.dir > 0 ? s > 0 && !E.going : s * f.dir < 0; return nearing ? f.away > 150 || f.away > 5 && Math.abs(s) > 75 : Math.abs(s) > 26 + f.len || f.away > 70; };
+  function leave(E, f) { if (E.ride) { for (const p of f.men) { p.offer = false; put(p); } if (f.car) put(f.car); put(f.horse); } else { put(f); f.low = 0; f.cup = false; f.st = 0; const i = feet.indexOf(f); if (i >= 0) feet.splice(i, 1); } }
 
   const count = () => { let n = 0; for (const f of out) if (f.kind !== 'car') n++; return n; };
   function abreast(x1, v1, l1, x2, v2, l2) { const g = x2 - x1, w = v2 - v1, e = l1 + l2 + 3; if (Math.abs(w) < .12) return Math.abs(g) < e ? [-1e9, 1e9] : null; const a = (-g - e) / w, b = (-g + e) / w, t1 = Math.max(0, Math.min(a, b)), t2 = Math.max(a, b); return t2 < 0 ? null : [Math.min(x1 + v1 * t1, x1 + v1 * t2) - 3, Math.max(x1 + v1 * t1, x1 + v1 * t2) + 3]; }
   function sketch(kind, tries) {
-    const walks = T0.focus && T0.run && !hk.act, left = Q.people - count(), ahead = kind === 'friend' && walks && T0.left > 240 && !list.some(E => E.kind === 'group'), along = kind === 'group' && walks && T0.left > 45 || ahead, c = { kind: along ? 'group' : kind === 'group' || kind === 'friend' ? 'hikers' : kind, ahead, ride: kind === 'rider' || kind === 'coach', dir: R() < .5 ? -1 : 1, slow: false, outer: false, fire: null, n: 1, len: 0, shadow: 5.5 };
+    const lift = kind === 'lift'; if (lift) { if (list.length || !suits()) return null; kind = 'rider'; } const walks = T0.focus && T0.run && !hk.act, left = Q.people - count(), ahead = kind === 'friend' && walks && T0.left > 240 && !list.some(E => E.kind === 'group'), along = kind === 'group' && walks && T0.left > 45 || ahead, c = { kind: along ? 'group' : kind === 'group' || kind === 'friend' ? 'hikers' : kind, ahead, ride: kind === 'rider' || kind === 'coach', dir: R() < .5 ? -1 : 1, slow: false, outer: false, fire: null, n: 1, len: 0, shadow: 5.5 };
     const one = ['A', 'Two', 'Three'], be = n => n > 1 ? 'are' : 'is'; c.side = -c.dir;
     if (c.kind === 'hikers') {
       const r = R(); c.n = kind === 'group' ? 3 : r < .4 ? 1 : r < .8 ? 2 : 3; c.v = walks ? range(.85, 1.28) : range(.85, 1.1); const q = R(); let how = 'passing by';
@@ -205,7 +238,7 @@ const Traffic = (() => {
     else {
       const trot = R() < (walks ? .55 : .2) || walks && c.dir > 0, coach = kind === 'coach', how = !walks || c.dir > 0 ? 'passing by' : 'coming your way'; c.shadow = 7.5;
       if (coach) { c.n = Math.min(1 + (R() * 3 | 0), left - 2, have('seat')); c.v = trot ? range(2.15, 2.4) : range(1.6, 1.7); c.len = 4.6; if (c.n < 1 || !have('draft') || !have('car') || !have('driver')) return null; c.text = `A ${W.e.ice ? 'sleigh' : 'carriage'} is ${how}`; }
-      else { c.n = Math.min(R() < .68 ? 1 : 2, left >> 1, have('rider'), have('horse')); c.v = trot ? range(2.3, 2.9) : range(1.45, 1.65); c.len = 1.2 + (c.n - 1) * 4; if (c.n < 1) return null; c.text = `${one[c.n - 1]} ${c.n > 1 ? 'riders' : 'rider'} ${be(c.n)} ${how}`; }
+      else { c.n = Math.min(R() < .68 ? 1 : 2, left >> 1, have('rider'), have('horse')); c.v = trot ? range(2.3, 2.9) : range(1.45, 1.65); c.len = 1.2 + (c.n - 1) * 4; if (c.n < 1) return null; if (lift) { c.n = 1; c.len = 1.2; c.dir = 1; c.side = -1; c.v = range(2.2, 2.5); c.lift = 'come'; c.text = 'A rider is catching up with you'; } else c.text = `${one[c.n - 1]} ${c.n > 1 ? 'riders' : 'rider'} ${be(c.n)} ${how}`; }
     }
     const far = edge(c.side, c.side > 0 ? c.shadow : 4.5), right = c.side > 0 ? far : edge(1, c.shadow), x = c.x = H.x + c.side * (far + (c.slow || ahead ? c.len : 0)), sit = sits(), v = sit || T0.idle ? 0 : TOP; if (far > 86) return null;
     if (H.x + right + (c.dir > 0 ? 8 : c.len) > W.total + 2 || c.ride && H.x + right + (c.dir > 0 ? 36 : c.len + 2) > W.total * .82) return null;
@@ -213,7 +246,7 @@ const Traffic = (() => {
     if (c.ride) { if (narrow(H.x - (together ? 7 : 4), till + (together ? 7 : 4), together ? 21 : 17.5) || steady() < (far + c.len + 15) / (c.dir < 0 ? c.v : c.v - v) + 3) return null; if (sit) c.fire = hk.act.x; }
     else if (tries < 6 && !c.slow && !along && narrow(H.x, till, 9)) return null;
     for (const E of list) {
-      const l = E.who[E.who.length - 1], m = abreast(E.who[0].x, E.dir * (E.kind === 'group' ? PACE : E.v), E.len, x, c.dir * c.v, c.len);
+      const l = E.who[E.who.length - 1], m = abreast(E.who[0].x, E.dir * (E.kind === 'group' ? PACE : E.kind === 'camp' ? 0 : E.v), E.len, x, c.dir * c.v, c.len);
       if (c.ride && E.ride) { if (E.dir !== c.dir || (l.x - x) * c.dir < l.len + 9) return null; c.v = Math.min(c.v, E.v); }
       else if (E.kind === 'group' && (!E.joined || E.going) || along && E.ride) return null;
       else if (c.ride || E.ride) { if (m && (narrow(m[0], m[1], 23) || c.fire !== null && m[0] < c.fire + 16 && m[1] > c.fire - 16)) return null; }
@@ -231,17 +264,27 @@ const Traffic = (() => {
         const sitDown = (kind, pose, node, j) => { const p = man(take(kind), j); p.pose = pose; node.add(p.root); p.root.position.set(0, 0, 0); p.root.rotation.set(0, 0, 0); p.o.reset(); f.men.push(p); return p; };
         if (coach) { const o = f.car.o; f.len = o.reach + 1.7; f.cx = f.x - c.dir * o.reach; f.cz = W.T(f.cx) + road(E, f.cx); f.cyaw = Math.atan2(f.x - f.cx, f.z - f.cz); scene.add(f.car.root); o.reset(); sitDown('driver', 'drive', o.seats[0], 9).waves = false; for (let j = 0; j < c.n; j++) { const p = sitDown('seat', 'passenger', o.seats[[2, 3, 1][j]], j); p.polite = p.waves = true; } o.connect(f.horse.o); }
         else sitDown('rider', 'ride', f.horse.o.saddle, 0);
-        const B = f.men[0].o.body.bones; if (f.horse.o.reins) f.horse.o.reins(B.gripL, B.gripR); let n = 0; f.horse.o.onHoof = (q, x, z) => { emit('hoof', x, z, f.v, coach ? 'harness' : 'saddle'); if (coach && W.e.ice && ++n % 2) emit('bells', f.x, f.z, f.v, ''); }; E.who.push(f); if (coach) E.len = f.len; S.wind = SH.wind = U.uWind.value; show(E, f, .016);
+        const B = f.men[0].o.body.bones; if (f.horse.o.reins) f.horse.o.reins(B.gripL, B.gripR); let n = 0; f.horse.o.onHoof = (q, x, z, yaw) => { Tracks.add(Tracks.HOOF, 1, x, z, yaw); emit('hoof', x, z, f.v, coach ? 'harness' : 'saddle'); if (coach && W.e.ice && ++n % 2) emit('bells', f.x, f.z, f.v, ''); }; E.who.push(f); if (coach) E.len = f.len; S.wind = SH.wind = U.uWind.value; show(E, f, .016);
       } else {
         const f = man(take('walk'), i), pair = i % 2; Object.assign(f, base, { s: 0, hurry: false, face: null, pose: 'stand', men: [f], j: range(-.08, .08), loose: pair ? -1 : range(-.32, -.18), gap: pair ? range(.15, .5) : 1.5, file: range(1.45, 1.8), hv: PACE, keen: range(1.3, 2.6), pace: 1 - i * .02, delay: 0 }); if (c.n === 1) f.loose = range(-.5, -.25); f.d = keep(f.loose, f.x);
-        f.o.onStep = (side, x, z) => emit('step', x, z, f.v, ''); scene.add(f.root); feet.push(f); E.who.push(f); f.o.reset(); const n = R() * 9 | 0, x = f.x; for (let q = n; q >= 0; q--) { f.x = x - f.dir * f.v * q * .1; S.wind = U.uWind.value; show(E, f, .1); }
+        f.o.onStep = (side, x, z, yaw) => { Tracks.add(Tracks.BOOT, side === 'L' ? 1 : -1, x, z, yaw); emit('step', x, z, f.v, ''); }; scene.add(f.root); feet.push(f); E.who.push(f); f.o.reset(); const n = R() * 9 | 0, x = f.x; for (let q = n; q >= 0; q--) { f.x = x - f.dir * f.v * q * .1; S.wind = U.uWind.value; show(E, f, .1); }
       }
     }
-    list.push(E); say(c.text);
+    const a = hk.act, joins = !c.join && c.kind === 'hikers' && sits() && a.kind !== 'hut' && !camp() && rest() > 55 && Math.random() < .6; list.push(E); if (joins) { c.join = [a.x + HEARTH, W.T(a.x) - 4.9]; c.text = c.n > 1 ? `${['', 'Two', 'Three'][c.n - 1]} hikers come over to your fire` : 'A hiker comes over to your fire'; } if (c.join) gathers(E, ...c.join); if (c.text) say(c.text); return E;
+  }
+  const free = n => Math.min(n, Q.people - count(), have('walk')), crowd = () => { const r = Math.random(); return r < .45 ? 1 : r < .82 ? 2 : 3; }, plain = c => Object.assign({ kind: 'hikers', ride: false, ahead: false, slow: false, outer: false, fire: null, len: (c.n - 1) * 1.7, shadow: 5.5, side: -c.dir, v: c.pace, text: '' }, c);
+  function invite(x, z) {
+    if (!W || camp() || list.length > 1) return false; const n = free(crowd()), dir = W.total - x < 45 || Math.random() < .5 ? 1 : -1, far = edge(-dir, dir < 0 ? 5.5 : 4.5); if (n < 1 || far > 86) return false; R = rng(++seed);
+    begin(plain({ n, dir, pace: range(1.08, 1.24), x: H.x - dir * (far + 1), join: [x, z], text: n > 1 ? `${['', 'Two', 'Three'][n - 1]} hikers come over to your fire` : 'A hiker comes over to your fire' })); return true;
+  }
+  function host(x, z, far) {
+    if (!W || camp() || list.length > 1) return false; const n = free(crowd()), side = x > H.x ? 1 : -1; if (n < 1 || far && (seen(x, -4.9, 4) || Math.abs(x - H.x) < 12)) return false; R = rng(++seed);
+    const E = begin(plain({ n, dir: Math.random() < .5 ? 1 : -1, pace: range(1.05, 1.2), x, join: [x, z] })); E.hosts = true; E.who.forEach((f, i) => { const s = seatOf(i), k = feet.indexOf(f); if (k >= 0) feet.splice(k, 1); f.dir = -side; f.x = x + s[0]; f.d = z + s[1] - W.T(f.x); f.yaw = f.turn; f.st = 2; f.sat = some(12, 40); f.low = 1; f.v = 0; f.pose = 'sit'; f.o.reset(); for (let q = 0; q < 3; q++) show(E, f, .1); }); return true;
   }
   const along = c => c.kind === 'group';
 
-  let wait = 50, calm = 40, was = false, last = '', tryT = 0, extra = 1e9;
+  let wait = 50, calm = 40, was = false, last = '', tryT = 0, extra = 1e9, tries = 0, given = '';
+  const kindly = k => { const key = T0.round + ':' + W.e.id; if (k !== 'rider' && !(k && T0.tx - H.x > 26) || given === key || !suits() || !(Math.random() < (T0.tx - H.x > 26 ? .75 : .45))) return k; given = key; return 'lift'; };
   function choose(quiet) {
     const p = H.x / W.total, dark = lv.night, bad = Math.max(lv.rain, lv.snow, lv.mist * .5, lv.wind * .4), high = sm(.84, .96, p), id = W.e.id, low = p < .8 ? 1 : 0, w = {
       hikers: 5 * (1 - .6 * bad) * (1 - .55 * dark) * (1 - .8 * high), friend: quiet || T0.left < 300 ? 0 : 2.6 * (1 - .7 * bad) * (1 - .7 * dark) * (1 - sm(.75, .92, p)), group: quiet || T0.left < 260 ? 0 : 2 * (1 - .8 * bad) * (1 - .75 * dark) * (1 - sm(.7, .88, p)),
@@ -249,14 +292,14 @@ const Traffic = (() => {
     w[last] *= last === 'hikers' ? .8 : .3; let r = Math.random() * Object.values(w).reduce((a, b) => a + b); for (const k in w) if ((r -= w[k]) <= 0) return k; return '';
   }
   function schedule(dt) {
-    if (api.hold) return; const walks = T0.focus && T0.run, awake = walks || T0.brk; if (walks && !was) { if (was === null) wait = some(24, 50); was = true; } if (T0.idle) was = null;
-    if (!list.length && !asked.length) { if (awake) { if ((wait -= dt) < 0) { const k = choose(false); wait = some(38, 95); if (k) asked.push(last = k); } } else if ((calm -= dt) < 0) { calm = some(80, 190); const k = choose(true); if (k) asked.push(last = k); } }
+    if (api.hold || lifted()) return; const walks = T0.focus && T0.run, awake = walks || T0.brk; if (walks && !was) { if (was === null) wait = some(24, 50); was = true; } if (T0.idle) was = null;
+    if (!list.length && !asked.length) { if (awake) { if ((wait -= dt) < 0) { const k = kindly(choose(false)); wait = some(38, 95); if (k) { asked.push(k); last = k === 'lift' ? 'rider' : k; } } } else if ((calm -= dt) < 0) { calm = some(80, 190); const k = choose(true); if (k) asked.push(last = k); } }
     if (list.length === 1 && list[0].kind === 'group' && list[0].joined && !list[0].going && !asked.length) { if (extra > 1e8) extra = Math.random() < .65 ? some(16, 70) : 1e8; if ((extra -= dt) < 0) { extra = 1e8; asked.push(Math.random() < .6 || H.x / W.total > .75 ? 'hikers' : 'rider'); } } else extra = 1e9;
-    if (asked.length && (tryT -= dt) < 0) { tryT = .4; R = rng(++seed); for (let i = 0; i < 9; i++) { const c = list.length < 2 && sketch(asked[0], i); if (c) { begin(c); asked.shift(); break; } } }
+    if (asked[0] === 'lift' && !list.length && (tries += dt) > 10) { tries = 0; asked[0] = 'rider'; } if (asked.length && (tryT -= dt) < 0) { tryT = .4; R = rng(++seed); for (let i = 0; i < 9; i++) { const c = list.length < 2 && sketch(asked[0], i); if (c) { begin(c); asked.shift(); tries = 0; break; } } }
   }
 
   const cast = [], lamps = [], api = {
-    kinds, near: null, hold: false, get alone() { return !list.length && !asked.length; },
+    kinds, SEATS, invite, host, edge, get lift() { return lifted(); }, farewell(E) { const f = E.who[0]; f.men[0].hi = 0; reply = -9; hello(f.men[0], f, true); }, near: null, get camp() { return camp(); }, get hearth() { const E = camp(); return E && E.who.some(f => f.st > 0 && f.st < 4) ? E.at : null; }, hold: false, get alone() { return !list.length && !asked.length; },
     init(o) { ({ scene, cam, say, snd } = o); },
     world(w) {
       api.clear(); W = w; rivers = []; for (let x = w.start - 90; x < Math.min(w.total, w.start + w.R * w.L) + 90; x += 20) { const a = w.river(x), r = w.river(x + 1) < a ? x + a : x - a; if (a < 80 && !rivers.some(q => Math.abs(q - r) < 1)) rivers.push(r); }
@@ -266,19 +309,19 @@ const Traffic = (() => {
     },
     clear() { for (const E of list) for (const f of E.who) leave(E, f); list.length = asked.length = feet.length = 0; api.near = null; gaze.f = null; gaze.rest = 0; reply = -9; wait = some(35, 70); },
     force(kind, h, t) {
-      if (!W || asked.includes(kind)) return !!W; hk = h; T0 = t; const far = W.total - hk.x, ride = kind === 'rider' || kind === 'coach'; if (list.length > 1 || far < 45 || ride && hk.x + 60 > W.total * .82 || (kind === 'group' || kind === 'friend') && list.some(E => E.kind === 'group')) return false; asked.push(kind); tryT = 0; return true;
+      if (!W || asked.includes(kind)) return !!W; hk = h; T0 = t; const far = W.total - hk.x, ride = kind === 'rider' || kind === 'coach'; if (kind === 'lift') { if (list.length || asked.length || !suits()) return false; } else if (lifted()) return false; if (list.length > 1 || far < 45 || ride && hk.x + 60 > W.total * .82 || (kind === 'group' || kind === 'friend') && list.some(E => E.kind === 'group')) return false; asked.push(kind); tryT = 0; return true;
     },
-    get busy() { return list.some(E => E.kind !== 'group' && E.who.some(f => { const a = (H.x - f.x) * f.dir; return a > -f.len - 2 && a < (E.ride ? 34 : 5); })); },
+    get busy() { return list.some(E => E.kind !== 'group' && E.kind !== 'camp' && E.who.some(f => { const a = (H.x - f.x) * f.dir; return a > -f.len - 2 && a < (E.ride ? 34 : 5); })); },
     step(dt, h, t, l) {
       if (!W) return; hk = h; T0 = t; lv = l; fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const n = Math.ceil(dt / .1), q = dt / n, x0 = list.length ? H.x : hk.x, d0 = H.d, d1 = hk.off * -4.9; H.v = hk.act ? 0 : hk.v; crossing(); S.wind = SH.wind = U.uWind.value;
       glow += (Math.max(sm(.25, .6, lv.night), sm(.35, .75, Math.max(lv.rain, lv.snow, lv.mist * .8))) - glow) * ease(.9, dt); flame.color.setRGB(.1 + 8 * glow, .07 + 4.2 * glow, .05 + 1.4 * glow);
       for (let i = 1; i <= n; i++) { H.x = mix(x0, hk.x, i / n); H.d = mix(d0, d1, i / n); for (const E of list) E.move(E, q); }
-      H.x = hk.x; H.d = d1; const z = W.T(H.x) + H.d; H.head.set(H.x, W.walk(H.x, z) + (sits() ? 1.1 : 1.6), z);
+      H.x = hk.x; H.d = d1; const z = W.T(H.x) + H.d; H.head.set(H.x, W.walk(H.x, z) + (sits() ? 1.1 : hk.ride && hk.ride.up ? 1.6 + .85 * hk.ride.e : 1.6), z);
       for (let i = list.length - 1; i >= 0; i--) { const E = list[i]; live(E, dt); for (let j = E.who.length - 1; j >= 0; j--) { const f = E.who[j]; show(E, f, dt); if (gone(f, dt)) { leave(E, f); E.who.splice(j, 1); } } if (!E.who.length) list.splice(i, 1); }
       attention(dt); dip(); schedule(dt); if (!list.length || asked.length && !have('walk')) build();
     },
     get beside() { return list.some(E => E.who.some(f => Math.abs(f.x - H.x) < .85 + f.len && f.d < H.d - .1 && f.d > -2.6)); },
-    cast() { cast.length = 0; if (W) for (const E of list) { const f = E.who[0]; if (f) cast.push({ dx: f.x - H.x, dir: f.dir, v: f.v, ride: E.ride, along: E.kind === 'group' && E.joined && !E.going, p: f.men[0].head, kind: E.kind }); } return cast; },
+    cast() { cast.length = 0; if (W) for (const E of list) if (E.kind !== 'camp') { const f = E.who[0]; if (f) cast.push({ dx: f.x - H.x, dir: f.dir, v: f.v, ride: E.ride, along: E.kind === 'group' && E.joined && !E.going || !!E.lift && E.lift !== 'come' && E.lift !== 'bye', p: f.men[0].head, kind: E.kind }); } return cast; },
     lights() { lamps.length = 0; if (glow > .01) for (const f of out) { if (lamps.length < 4 && f.glow[3] > .01) lamps.push(f.glow); if (f.glow2) lamps.push(f.glow2); } return lamps; },
   };
   return api;
