@@ -4,6 +4,8 @@ A Pomodoro focus timer you can sink into. While you work, a small hiker walks a 
 
 It runs in the browser on Windows and Mac, works offline, and needs no account and no installation.
 
+**[Play it in your browser](https://adiikxx.github.io/trail-timer/)**, or download it below to use it offline.
+
 ![The hiker and the dog walking through a golden larch forest](docs/pictures/v5-walk.jpg)
 
 ## Start walking
@@ -57,7 +59,7 @@ The timer needs WebGL 2. It picks a quality level by itself and lowers it when t
 
 ## Privacy
 
-Your settings, hiker, goals, journey and journal stay in your own browser. The timer has no server and no tracking, and the offline file sends nothing anywhere. This also means that two computers, or two browsers, each keep their own journey.
+Your settings, hiker, goals, journey and journal stay in your own browser. The timer has no server and no tracking, and the offline file sends nothing anywhere. The online page comes from GitHub Pages and loads nothing from other places. This also means that two computers, or two browsers, each keep their own journey.
 
 ## Versions
 
@@ -94,6 +96,8 @@ python3 src/build.py
 ```
 
 This writes `trail-timer.html` and an `online` folder next to `src`. The online folder loads three.js from a public CDN and can go on any static web host.
+
+The newest version in `releases` goes online by itself after every push to `main`.
 
 | Part of `src` | What it holds |
 | --- | --- |
