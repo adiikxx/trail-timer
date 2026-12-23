@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Trail timer</title>
-<meta name="claude:search" content="An immersive Pomodoro focus timer. A small hiker walks a glowing gold trail through a 3D miniature landscape while you work, and rests at a campfire on every break. Three environments: a snowy village valley, a coast that climbs to a snowy summit, and autumn lakes. Weather, wildlife, day and night change as you go, with soft tilt-shift blur, nature sounds, brown noise and calm music.">
+<meta name="claude:search" content="An immersive Pomodoro focus timer. A hiker walks a glowing gold trail through a living 3D landscape while you work, and rests at a campfire on every break. Three environments: a snowy village valley, a coast that climbs to a snowy summit, and autumn lakes. Other hikers, groups, riders, a horse carriage and a winter sleigh pass by. Weather, wildlife, day and night change as you go, with real glass controls, a draggable progress bar, soft blur, nature sounds, brown noise and calm music.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--deep:#04303a;--gold:#ffd479;--glass:color-mix(in srgb,var(--deep) 38%,transparent)}
@@ -24,9 +24,14 @@ svg.i .f{fill:currentColor;stroke:none}
 #hud{position:fixed;top:clamp(20px,5.4vh,60px);left:clamp(20px,4.6vw,76px);width:min(max(340px,40vh),calc(100vw - 110px));text-shadow:0 1px 14px color-mix(in srgb,var(--deep) 70%,transparent);transition:opacity .9s}
 #phase{font-size:clamp(19px,2.2vh,26px);font-weight:600;color:var(--gold)}
 #clock{display:block;font:200 clamp(72px,11.4vh,132px)/1.04 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:-.035em;margin-left:-.05em}
-#map{display:block;width:100%;height:auto;margin:6px 0 8px;overflow:visible}
+#bar{position:relative;margin:6px 0 8px;touch-action:none;cursor:pointer;border-radius:12px}#bar:active{cursor:grabbing}
+#bar::before{content:"";position:absolute;inset:-6px -12px -10px}
+#map{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
 #map path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-#mline{stroke:rgb(255 255 255/.5);stroke-width:2}#mgold{stroke:var(--gold);stroke-width:3}
+#mline{stroke:rgb(255 255 255/.5);stroke-width:2}#mgold{stroke:var(--gold);stroke-width:3}#map path,#map circle{transition:stroke-width .18s,r .18s}#bar:hover #mline,.scrub #mline{stroke-width:3}#bar:hover #mgold,.scrub #mgold{stroke-width:4.5}#mdot{fill:var(--gold);r:5px;filter:drop-shadow(0 0 7px #ffc04d)}#bar:hover #mdot,.scrub #mdot{r:7.5px}#mpin{stroke:rgb(255 255 255/.75);stroke-width:1.5;opacity:0;vector-effect:non-scaling-stroke}
+#tip{position:absolute;top:100%;left:0;margin-top:4px;padding:5px 11px;border-radius:14px;background:#fff;color:var(--deep);font-size:14px;font-weight:600;white-space:nowrap;text-shadow:none;opacity:0;pointer-events:none;transition:opacity .15s;z-index:2}#bar:hover #tip,#bar:focus-visible #tip,#bar:hover #mpin{opacity:1}
+#where,#next{transition:opacity .15s}#bar:hover~#where,#bar:hover~#next,#bar:focus-visible~#where,#bar:focus-visible~#next{opacity:0}
+.scrub{cursor:grabbing}body.scrub #tip,body.scrub #mpin{opacity:0}body.scrub #where,body.scrub #next{opacity:1!important}
 #hud p b{font-weight:600}#where,#say,#next{font-size:clamp(16px,1.85vh,22px)}#next{color:rgb(255 255 255/.86)}
 #say{margin-top:10px;color:rgb(255 255 255/.92);opacity:0;transition:opacity 1.4s}#say.on{opacity:1}
 
@@ -40,31 +45,36 @@ svg.i .f{fill:currentColor;stroke:none}
 #go{height:56px;width:190px;border-radius:28px;background:#fff;color:var(--deep);font-size:20px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .2s,background .2s}
 #go:hover{background:#eefafd}#go svg{width:22px;height:22px}
 nav{display:flex;margin-top:20px;border-radius:38px;padding:5px;width:min(560px,100%)}
-nav button{flex:1;height:62px;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:500;transition:background .25s,color .25s}
-nav button:hover{background:rgb(255 255 255/.08)}nav [aria-pressed=true],nav [aria-expanded=true]{background:color-mix(in srgb,var(--deep) 62%,transparent);color:var(--tint,#7fd4ff)}
+nav button{flex:1;height:62px;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:500;transition:background .25s,color .25s,transform .2s}
+nav button:hover{background:rgb(255 255 255/.08)}nav button:active{transform:scale(.95)}nav [aria-pressed=true],nav [aria-expanded=true]{background:color-mix(in srgb,var(--deep) 62%,transparent);color:var(--tint,#7fd4ff)}
 body.run #intro{display:none}
 body.away #dock{opacity:0;transform:translateY(16px);pointer-events:none}body.away #s2,body.away #full{opacity:0}
 body.run #s2{background:linear-gradient(transparent 66%,color-mix(in srgb,var(--deep) 78%,transparent))}
 #full{position:fixed;top:clamp(20px,4vh,40px);right:clamp(16px,3vw,44px);width:50px;height:50px;border-radius:50%;display:grid;place-items:center;transition:opacity .7s}
 
 .sheet{width:min(440px,100%);border-radius:28px;padding:20px 22px 22px;margin-top:14px;text-align:start;display:none;background:color-mix(in srgb,var(--deep) 58%,transparent)}
-.sheet.open{display:block}
+.sheet.open{display:block;max-height:calc(100vh - 190px);overflow:auto}
 .sheet h2{font-size:17px;font-weight:600;margin-bottom:8px}.sheet h2:not(:first-child){margin-top:18px}
 .sheet label,.step{display:grid;grid-template-columns:118px 1fr;align-items:center;gap:12px;min-height:44px}.step{min-height:52px;grid-template-columns:auto 1fr}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none;cursor:pointer;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#fff var(--v,50%),rgb(255 255 255/.24) var(--v,50%))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgb(0 0 0/.35)}
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgb(255 255 255/.24)}input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:#fff}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{height:44px;padding:0 16px;border-radius:22px;background:rgb(255 255 255/.13);font-size:15px;font-weight:500}.chips button:hover{background:rgb(255 255 255/.22)}.chips [aria-pressed=true]{background:#fff;color:var(--deep)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{height:44px;padding:0 16px;border-radius:22px;background:rgb(255 255 255/.13);font-size:15px;font-weight:500}.chips button:hover{background:rgb(255 255 255/.22)}.chips [aria-pressed=true]{background:#fff;color:var(--deep)}#moments{gap:7px}#moments button{height:38px;padding:0 13px;font-size:14px}
 .step div{display:flex;align-items:center;justify-content:flex-end;gap:6px}.step output{min-width:74px;text-align:center;font-variant-numeric:tabular-nums}
 .step button{flex:none;width:44px;height:44px;border-radius:50%;background:rgb(255 255 255/.13);font-size:22px;line-height:1}.step button:hover{background:rgb(255 255 255/.22)}
 .sheet small{display:block;font-size:14px;color:rgb(255 255 255/.74);margin-top:10px}
 #oops{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;background:var(--deep)}
+.gl .glass,.gl #go,.gl nav button{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:transparent;box-shadow:none}.gl .shade{display:none}
+.gl .chips button:not([aria-pressed=true]),.gl .step button{background:rgb(255 255 255/.08);box-shadow:inset 0 1px 1px rgb(255 255 255/.26),inset 0 -1px 1px rgb(255 255 255/.10)}.gl .chips button:not([aria-pressed=true]):hover,.gl .step button:hover{background:rgb(255 255 255/.15)}.gl .sheet small{color:rgb(255 255 255/.88)}
+.gl nav [aria-pressed=true],.gl nav [aria-expanded=true]{color:color-mix(in srgb,var(--tint,#7fd4ff) 45%,#fff)}
 @media(max-width:1023px){body.sheeted #intro,body.sheeted .row{display:none}}
-@media(min-width:1024px){.sheet{position:fixed;right:clamp(16px,3vw,44px);bottom:clamp(16px,3.2vh,30px);width:min(400px,calc(47vw - 300px));min-width:300px;margin:0}}
+@media(min-width:1024px){.sheet{position:fixed;right:clamp(16px,3vw,44px);bottom:clamp(16px,3.2vh,30px);width:min(400px,calc(47vw - 300px));min-width:300px;margin:0;opacity:0;transform:translate(-14px,22px) scale(.94);transform-origin:0 100%;transition:opacity .22s,transform .3s,display .3s allow-discrete}
+.sheet.open{opacity:1;transform:none;transition:opacity .3s,transform .5s cubic-bezier(.3,1.35,.5,1),display .5s allow-discrete}@starting-style{.sheet.open{opacity:0;transform:translate(-14px,22px) scale(.94)}}}
 @media(min-width:1024px) and (max-width:1250px){.sheet{bottom:calc(clamp(16px,3.2vh,30px) + 92px)}}
 @media(max-width:620px){#hud{width:calc(100vw - 100px)}#clock{font-size:76px}nav button{font-size:13px}nav button span{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}.row{gap:14px}#go{width:160px}}
-@media(max-height:620px){#dock h1+p,#meta{display:none}#dock h1{margin-bottom:10px;font-size:26px}nav{margin-top:12px}nav button{height:52px}#clock{font-size:64px}#map{width:240px}.sheet{max-height:46vh;overflow:auto}}
+@media(max-height:620px){#dock h1+p,#meta{display:none}#dock h1{margin-bottom:10px;font-size:26px}nav{margin-top:12px}nav button{height:52px}#clock{font-size:64px}#bar{width:240px}.sheet{max-height:46vh;overflow:auto}}
+@media(prefers-contrast:more){.gl .glass{border-color:#fff}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -75,7 +85,7 @@ input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgb(
 <section id="hud" aria-label="Timer">
   <p id="phase">Ready</p>
   <time id="clock" role="timer">50:00</time>
-  <svg id="map" viewBox="0 0 360 58" aria-hidden="true"><path id="mline"/><path id="mgold"/></svg>
+  <div id="bar" role="slider" tabindex="0" aria-label="Place on the trail" aria-valuemin="0"><svg id="map" viewBox="0 0 360 58" aria-hidden="true"><path id="mline"/><path id="mgold"/><line id="mpin"/></svg><span id="tip"></span></div>
   <p id="where"></p><p id="next"></p><p id="say" role="status"></p>
 </section>
 
@@ -85,7 +95,7 @@ input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgb(
   <div id="intro"><h1 id="name"></h1><p id="sub"></p><p id="meta"></p></div>
   <div class="row">
     <button class="rnd glass" id="reset" aria-label="Start over" title="Start over"><svg class="i"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4h4"/></svg></button>
-    <button id="go"><svg class="i"><path class="f" d="M7 4.6v14.8a1 1 0 0 0 1.5.86l12-7.4a1 1 0 0 0 0-1.72l-12-7.4A1 1 0 0 0 7 4.6z"/></svg><span>Start</span></button>
+    <button id="go" class="glass"><svg class="i"><path class="f" d="M7 4.6v14.8a1 1 0 0 0 1.5.86l12-7.4a1 1 0 0 0 0-1.72l-12-7.4A1 1 0 0 0 7 4.6z"/></svg><span>Start</span></button>
     <button class="rnd glass" id="skip" aria-label="Skip to the next phase" title="Skip to the next phase"><svg class="i"><path class="f" d="M3 6.2v11.6a.8.8 0 0 0 1.2.7l8.3-5.3v4.6a.8.8 0 0 0 1.2.7l8.6-5.8a.8.8 0 0 0 0-1.4l-8.6-5.8a.8.8 0 0 0-1.2.7v4.6L4.2 5.5a.8.8 0 0 0-1.2.7z"/></svg></button>
   </div>
   <div class="sheet glass" id="sSound">
@@ -101,6 +111,7 @@ input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgb(
     <div class="step"><span>Break</span><div><button data-k="brk" data-d="-1" aria-label="Shorter break">−</button><output id="oBrk"></output><button data-k="brk" data-d="1" aria-label="Longer break">+</button></div></div>
     <div class="step"><span>Rounds</span><div><button data-k="rounds" data-d="-1" aria-label="Fewer rounds">−</button><output id="oRounds"></output><button data-k="rounds" data-d="1" aria-label="More rounds">+</button></div></div>
     <small id="tnote"></small>
+    <h2>Graphics</h2><div class="chips" id="gfx"></div>
   </div>
   <nav class="glass" id="tabs" aria-label="Environments and settings"></nav>
 </section>
@@ -108,7 +119,19 @@ input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgb(
 
 <script src="three.min.js"></script>
 <script src="timer.js"></script>
+<script src="util.js"></script>
+<script src="materials.js"></script>
+<script src="flora.js"></script>
 <script src="world.js"></script>
+<script src="sculpt.js"></script>
+<script src="rig.js"></script>
+<script src="body.js"></script>
+<script src="motion.js"></script>
+<script src="horse.js"></script>
+<script src="vehicles.js"></script>
+<script src="traffic.js"></script>
+<script src="post.js"></script>
+<script src="glass.js"></script>
 <script src="scene.js"></script>
 <script src="sound.js"></script>
 <script src="app.js"></script>

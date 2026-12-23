@@ -1,51 +1,8 @@
 'use strict';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Scene = (() => {
-  let R3, world, scene, fx, cam, sun, hemi, W = 1, H = 1, scale = 1, fade = 1, fadeTo = 0, pendingJump = true;
-  const FOV = 33, NEAR = 1.5, FAR = 760, ease = (k, dt) => 1 - Math.exp(-k * dt), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
-
-  const fsScene = new THREE.Scene(), fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsq.frustumCulled = false; fsScene.add(fsq);
-  const PU = { tS: uni(null), tD: uni(null), tH: uni(null), tB: uni(null), tF: uni(null), tL: uni(null), uRes: uni(new Vector2()), uPx: uni(new Vector2()), uFoc: uni(28), uAp: uni(.0150), uMx: uni(.0155), uC: uni(new Vector2(.5, .4)), uFade: uni(1), uTint: uni(new Color()), uT: U.uT, uExp: uni(1), uPxH: uni(1), uCam: uni(new Vector3()), uAsp: uni(1.7) };
-  const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
-  const G_COC = `uniform float uFoc,uAp,uMx;float cocD(float d){float x=(d-uFoc)/d;x=sign(x)*max(abs(x)-.05,0.);return clamp(x*uAp,-uMx,uMx);}`;
-  const fs = (f, o = {}) => new THREE.ShaderMaterial({ uniforms: PU, vertexShader: VS, fragmentShader: 'varying vec2 vUv;\n' + f, depthTest: false, depthWrite: false, ...o });
-  const mHalf = fs(`uniform sampler2D tS,tD;uniform vec2 uC,uPx;uniform float uAsp;${G_COC}
-void main(){float z=texture2D(tD,vUv).x;float d=${(NEAR * FAR).toFixed(1)}/(${FAR.toFixed(1)}-${(FAR - NEAR).toFixed(1)}*z);float c=cocD(d);
-vec2 q=(vUv-uC)*vec2(min(uAsp,1.9)/1.6,.92);float e=smoothstep(.30,.72,length(q))*uMx*.85;c=c<0.?-max(-c,e):max(c,e);
-vec3 s=(texture2D(tS,vUv+uPx*.5).rgb+texture2D(tS,vUv-uPx*.5).rgb+texture2D(tS,vUv+uPx*vec2(.5,-.5)).rgb+texture2D(tS,vUv+uPx*vec2(-.5,.5)).rgb)*.25;gl_FragColor=vec4(min(s,vec3(24.)),c);}`);
-  const mBokeh = fs(`uniform sampler2D tH;uniform float uAsp,uMx;void main(){vec4 c=texture2D(tH,vUv);float r0=abs(c.a);vec3 s=c.rgb;float w=1.;
-for(int i=1;i<=40;i++){float f=sqrt(float(i)/40.),a=float(i)*2.39996;vec2 o=vec2(cos(a)/uAsp,sin(a))*f*uMx;vec4 q=texture2D(tH,vUv+o);float r=abs(q.a);if(q.a>c.a)r=min(r,r0*1.6);
-float m=smoothstep(f*uMx-.0016,f*uMx+.0004,r);s+=mix(s/w,q.rgb,m);w+=1.;}gl_FragColor=vec4(s/w,r0);}`);
-  const mMix = fs(`uniform sampler2D tS,tH,tB;void main(){vec4 b=texture2D(tB,vUv);float k=smoothstep(.0006,.0026,max(b.a,abs(texture2D(tH,vUv).a)));gl_FragColor=vec4(mix(texture2D(tS,vUv).rgb,b.rgb,k),1.);}`);
-  const mDown = fs(`uniform sampler2D tL;uniform vec2 uPx;void main(){vec3 s=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);s+=min(texture2D(tL,vUv+o*uPx).rgb,vec3(18.));}gl_FragColor=vec4(s*.25,1.);}`);
-  const mUp = fs(`uniform sampler2D tL;uniform vec2 uPx;void main(){vec3 s=texture2D(tL,vUv).rgb*4.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);s+=texture2D(tL,vUv+o*uPx*1.2).rgb*2.;}gl_FragColor=vec4(s/12.*.62,1.);}`, { blending: THREE.AdditiveBlending, transparent: true });
-  const mOut = fs(`uniform sampler2D tF,tL;uniform float uFade,uT,uExp,uAsp;uniform vec3 uTint;
-vec3 aces(vec3 x){return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
-void main(){vec3 c=texture2D(tF,vUv).rgb;vec3 b=texture2D(tL,vUv).rgb;c=mix(c,b*.42,.07)+max(b*.42-.95,0.)*.2;c*=uExp;
-vec2 q=(vUv-.5)*vec2(min(uAsp,1.8)*.62,1.);c*=1.-.62*smoothstep(.25,1.,length(q)*1.18);
-c=aces(c*.82);float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.2);c=mix(c,c*c*(3.-2.*c),.45);c+=uTint*.05*(1.-l)*(1.-l);c=pow(max(c,0.),vec3(1./2.2));
-c+=(fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.022;
-gl_FragColor=vec4(mix(c,uTint*.55,uFade),1.);}`);
-  let rt = {};
-  const pass = (m, to) => { fsq.material = m; R3.setRenderTarget(to); R3.render(fsScene, fsCam); };
-  function resize() {
-    const dpr = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.9e6 / (innerWidth * innerHeight))) * scale; W = Math.max(2, innerWidth * dpr | 0); H = Math.max(2, innerHeight * dpr | 0);
-    R3.setSize(W, H, false); Object.values(rt).flat().forEach(t => t.dispose());
-    const mk = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
-    rt = { s: mk(W, H, { depthBuffer: true, samples: 4, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }), h: mk(W / 2, H / 2), b: mk(W / 2, H / 2), f: mk(W, H), l: [4, 8, 16, 32, 64].map(k => mk(W / k, H / k)) };
-    cam.aspect = W / H; cam.fov = cam.aspect < 1 ? 46 : FOV; cam.updateProjectionMatrix(); PU.uAsp.value = W / H; PU.uRes.value.set(W, H); PU.uPxH.value = H / 2 / Math.tan(cam.fov * Math.PI / 360);
-  }
-  let odd = 0;
-  function draw() {
-    R3.shadowMap.needsUpdate = !(odd ^= 1);
-    PU.tS.value = rt.s.texture; PU.tD.value = rt.s.depthTexture; PU.tH.value = rt.h.texture; PU.tB.value = rt.b.texture; PU.tF.value = rt.f.texture;
-    R3.setRenderTarget(rt.s); R3.render(scene, cam);
-    PU.uPx.value.set(1 / W, 1 / H); pass(mHalf, rt.h); pass(mBokeh, rt.b); pass(mMix, rt.f);
-    R3.autoClear = false; R3.setRenderTarget(rt.f); R3.render(fx, cam); R3.autoClear = true;
-    let src = rt.f; for (const t of rt.l) { PU.tL.value = src.texture; PU.uPx.value.set(1 / src.width, 1 / src.height); pass(mDown, t); src = t; }
-    R3.autoClear = false; for (let i = rt.l.length - 2; i >= 0; i--) { const s = rt.l[i + 1]; PU.tL.value = s.texture; PU.uPx.value.set(1 / s.width, 1 / s.height); pass(mUp, rt.l[i]); } R3.autoClear = true;
-    PU.tL.value = rt.l[0].texture; pass(mOut, null);
-  }
+  let R3, world, scene, fx, cam, sun, hemi, scale = 1, fade = 1, fadeTo = 0, brisk = false, pendingJump = true;
+  const FOV = 33, ease = (k, dt) => 1 - Math.exp(-k * dt), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 
   const PRE = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, transparent: true };
   const FXU = { ...U, ...PU, uAmt: uni(0) };
@@ -102,34 +59,10 @@ vec3 vv=(viewMatrix*vec4(v,0.)).xyz;a.xyz+=vv*position.y*(.75+aS*.5);vec2 sd=nor
     }); A.position.needsUpdate = A.aC.needsUpdate = A.aZ.needsUpdate = true;
   }
 
-  const POSE = {
-    stand: { hy: .9, hl: 0, kl: .04, hr: 0, kr: .04, sl: .08, el: -.25, sr: -.25, er: -.5, ln: .03, hp: 0 },
-    sit: { hy: .5, hl: -1.5, kl: 1.45, hr: -1.42, kr: 1.3, sl: -.72, el: -.75, sr: -.62, er: -.85, ln: .16, hp: .08 },
-    sip: { hy: .5, hl: -1.5, kl: 1.45, hr: -1.42, kr: 1.3, sl: -.72, el: -.75, sr: -.95, er: -2.0, ln: .02, hp: -.16 },
-    kneel: { hy: .5, hl: -1.4, kl: 1.42, hr: .12, kr: 1.5, sl: -.85, el: -.35, sr: -.95, er: -.4, ln: .55, hp: .2 },
-    look: { hy: .9, hl: .04, kl: .03, hr: -.08, kr: .1, sl: .05, el: -.2, sr: -1.95, er: -1.75, ln: -.04, hp: -.12 },
-  };
   function makeHiker(e) {
-    const root = new THREE.Group(), hips = new THREE.Group(), tor = new THREE.Group(), head = new THREE.Group(), M = A.m.bare, j = e.jacket, dk = '#2b3440', skin = '#e7b48e';
-    const me = (parts, p) => { const m = new THREE.Mesh(build(parts), M); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
-    root.add(hips); hips.add(tor); tor.add(head); head.position.y = .7; head.scale.setScalar(1.18); me([[rbox(.38, .24, .27, 3.4), dk, [0, .02, 0]]], hips);
-    me([[rbox(.42, .58, .29, 3.2), j, [0, .33, 0]], [rbox(.4, .1, .28, 4), shade(j, .62), [0, .07, 0]], [rbox(.05, .5, .3, 4), shade(j, .5), [0, .34, .01]], [rbox(.38, .5, .24, 4), '#3f5a4a', [0, .4, -.24]], [rbox(.3, .2, .12, 4), '#4d6d59', [0, .3, -.38]], [new THREE.CapsuleGeometry(.085, .34, 5, 12), '#d8b06a', [0, .72, -.24], [0, 0, Math.PI / 2]], [rbox(.05, .46, .04), '#2f4438', [-.13, .4, .145]], [rbox(.05, .46, .04), '#2f4438', [.13, .4, .145]], [new THREE.TorusGeometry(.11, .055, 8, 16), e.hat, [0, .6, .01], [Math.PI / 2, 0, 0]], [rbox(.08, .24, .05), e.hat, [.08, .5, .15], [0, 0, .15]]], tor);
-    me([[sph(.145, 18), skin, [0, .09, .01], [0, 0, 0], [1, 1.08, 1]], [new THREE.SphereGeometry(.163, 18, 10, 0, 6.3, 0, 1.55), e.hat, [0, .12, -.01], [-.12, 0, 0]], [new THREE.TorusGeometry(.15, .036, 8, 20), shade(e.hat, .8), [0, .13, 0], [Math.PI / 2 - .12, 0, 0]], [sph(.058), '#f4ede0', [0, .32, -.03]], [sph(.024, 8), '#d99a78', [0, .07, .155]], [rbox(.085, .055, .05), '#22282e', [0, .165, .165]]], head);
-    const lens = new THREE.Mesh(sph(.026, 8), new THREE.MeshBasicMaterial({ color: 0x222222 })); lens.position.set(0, .165, .195); head.add(lens);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.75, 6.5, 28, 1, true).translate(0, -3.25, 0).rotateX(-Math.PI / 2 + .29), new THREE.ShaderMaterial({ uniforms: { uLi: U.uLi }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float d;varying vec3 n,v;void main(){d=length(position)/6.7;vec4 mv=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}', fragmentShader: 'varying float d;varying vec3 n,v;uniform float uLi;void main(){float a=pow(abs(dot(normalize(n),v)),1.6)*pow(max(0.,1.-d),1.7)*.16*uLi/3.;gl_FragColor=vec4(vec3(1.,.86,.6)*a,1.);}' })); cone.position.copy(lens.position); head.add(cone);
-    const limb = (x, y, len, r, c1, c2, end, par) => { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(x, y, 0); b.position.y = -len; me([[cap(r, len - r * .6), c1, [0, -len / 2, 0]]], a); me([[cap(r * .88, len - r), c2, [0, -len / 2, 0]], [sph(r * .99, 12), c2, [0, 0, 0]], ...end(len)], b); a.add(b); par.add(a); return [a, b]; };
-    const boot = l => [[rbox(.135, .13, .27, 3.4), '#5a3b2a', [0, -l - .01, .045]], [rbox(.14, .035, .28, 4), '#2a2320', [0, -l - .065, .045]], [cyl(.085, .08, .09), '#d9cbb4', [0, -l + .08, 0]]], hand = l => [[sph(.062, 10), shade(e.hat, .85), [0, -l - .02, 0]]];
-    const [hl, kl] = limb(-.105, 0, .42, .104, dk, shade(dk, .9), boot, hips), [hr, kr] = limb(.105, 0, .42, .104, dk, shade(dk, .9), boot, hips), [sl, el] = limb(-.255, .54, .27, .072, j, j, hand, tor), [sr, er] = limb(.255, .54, .27, .072, j, j, hand, tor);
-    sl.rotation.z = -.12; sr.rotation.z = .12;
-    const pole = me([[cyl(.011, .011, 1.12, 6), '#c9ced2', [0, -.42, 0]], [cyl(.02, .02, .13, 8), '#222', [0, .1, 0]], [cyl(.045, .045, .012, 10), '#222', [0, -.9, 0]]], er); pole.position.set(0, -.29, .03);
-    const cup = me([[cyl(.045, .04, .1, 12), '#d9dee2', [0, 0, 0]]], er); cup.position.set(0, -.33, .06); cup.visible = false;
-    const packLamp = new THREE.Mesh(sph(.05, 10), new THREE.MeshBasicMaterial({ color: 0x332211 })); packLamp.position.set(.2, .22, -.3); tor.add(packLamp);
-    const cur = { ...POSE.stand };
-    return { root, head, lens, packLamp, cur, pole, cup, apply(ph, amt) {
-      const s = Math.sin(ph), c = Math.cos(ph), g = cur, w = amt; hips.position.y = g.hy + w * (.022 * Math.cos(2 * ph) - .035); hips.rotation.z = w * .03 * s;
-      hl.rotation.x = g.hl - w * .46 * s; hr.rotation.x = g.hr + w * .46 * s; kl.rotation.x = g.kl + w * (.1 + .8 * Math.pow(Math.max(0, c), 1.4)); kr.rotation.x = g.kr + w * (.1 + .8 * Math.pow(Math.max(0, -c), 1.4));
-      sl.rotation.x = g.sl + w * .42 * s; sr.rotation.x = g.sr - w * .3 * s; el.rotation.x = g.el - w * .2; er.rotation.x = g.er - w * .15; pole.rotation.x = -(g.sr + g.er + g.ln) + w * .28 * s + .1; tor.rotation.x = g.ln + w * .1; tor.rotation.y = w * .07 * s; head.rotation.x = g.hp - w * .08;
-    } };
+    const h = Motion.make(Body.make({ detail: 'hero', lamp: true, lantern: true, jacket: e.jacket, hat: e.hat, ...e.look }), { poles: 1, cup: true });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.75, 6.5, 28, 1, true).translate(0, -3.25, 0).rotateX(-Math.PI / 2 + .29), new THREE.ShaderMaterial({ uniforms: { uLi: U.uLi }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float d;varying vec3 n,v;void main(){d=length(position)/6.7;vec4 mv=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}', fragmentShader: 'varying float d;varying vec3 n,v;uniform float uLi;void main(){float a=pow(abs(dot(normalize(n),v)),1.6)*pow(max(0.,1.-d),1.7)*.16*uLi/3.;gl_FragColor=vec4(vec3(1.,.86,.6)*a,1.);}' })); h.body.bones.lamp.add(cone); h.cone = cone;
+    h.onStep = () => onStep(U.uBase.value > .5 || U.uSnow.value > .4, U.uWet.value); return h;
   }
   const flameU = { ...U, uF: uni(0) };
   function makeFire() {
@@ -159,22 +92,23 @@ vec3 vv=(viewMatrix*vec4(v,0.)).xyz;a.xyz+=vv*position.y*(.75+aS*.5);vec2 sd=nor
     birds: { d: [24, 24], say: 'A flock flies over' }, visitor: { d: [48, 48], say: 'A deer stops by' }, campfire: { d: [65, 95], say: 'A short rest by the fire' },
     fireflies: { d: [110, 190], night: 1, say: 'Fireflies are out' }, aurora: { d: [110, 200], night: 1, say: 'Northern lights' }, star: { d: [9, 9], night: 1, say: 'A shooting star' }, night: { d: [240, 240], say: 'Night is falling' },
   };
-  const on = {}, lv = { rain: 0, snow: 0, wind: 0, mist: 0, fireflies: 0, aurora: 0, fire: 0, night: 0, sea: 0, stream: 0, lamp: 0 }; let nextEv = 14, onSay = () => { }, onStep = () => { }, onCue = () => { };
+  const on = {}, lv = { rain: 0, snow: 0, wind: 0, mist: 0, fireflies: 0, aurora: 0, fire: 0, night: 0, sea: 0, stream: 0, lamp: 0 }; let nextEv = 14, onSay = () => { }, onStep = () => { }, onCue = () => { }, onTrail = () => { };
   function force(k) {
+    if (Traffic.kinds.includes(k)) return Traffic.force(k, hk, T0);
     if (k === 'rain' && U.uBase.value > .5) k = 'snow';
-    if (k === 'campfire') { if (!hk.act && T0.focus && !world.blocked(hk.x, world.T(hk.x) - 5, 1.1)) beginRest(rnd(...EV.campfire.d)); else return false; }
+    if (k === 'campfire') { if (!hk.act && T0.focus && T0.tx - hk.x < 90 && world.free(hk.x + .3, world.T(hk.x) - 4.9, 2)) beginRest(rnd(...EV.campfire.d)); else return false; }
     else { for (const n of EV[k].not || []) delete on[n]; on[k] = rnd(...EV[k].d); if (k === 'birds') bird.t = 0; if (k === 'visitor') startVisitor(); if (EV[k].night && lv.night < .5) on.night = Math.max(on.night || 0, on[k] + 6); }
     onSay(k === 'visitor' && world.e.id === 'winter' ? 'A fox stops by' : EV[k].say); onCue(k); return true;
   }
   function schedule(dt) {
     for (const k in on) if ((on[k] -= dt) <= 0) delete on[k];
     if ((nextEv -= dt) > 0) return; nextEv = rnd(45, 105); const w = world.e.weather, p = hk.x / world.total, list = [];
-    for (const k in w) { const v = typeof w[k] === 'function' ? w[k](p) : w[k], E = EV[k]; if (!v || on[k] || (E.night && lv.night < .6) || (E.not || []).some(n => on[n]) || (k === 'birds' && lv.night > .5)) continue; if (k === 'campfire' && (!T0.focus || !T0.run || hk.act || T0.left < 480 || world.blocked(hk.x, world.T(hk.x) - 5, 1.1))) continue; list.push([k, v]); }
+    for (const k in w) { const v = typeof w[k] === 'function' ? w[k](p) : w[k], E = EV[k]; if (!v || on[k] || (E.night && lv.night < .6) || (E.not || []).some(n => on[n]) || (k === 'birds' && lv.night > .5)) continue; if (k === 'campfire' && (!T0.focus || !T0.run || hk.act || T0.left < 480 || T0.tx - hk.x > 15 || !world.free(hk.x + .3, world.T(hk.x) - 4.9, 2))) continue; list.push([k, v]); }
     let r = Math.random() * list.reduce((a, b) => a + b[1], 0); for (const [k, v] of list) if ((r -= v) <= 0) { force(k); break; }
   }
 
-  const T0 = { focus: false, brk: false, run: false, idle: true, left: 0, frac: 0, round: 0, last: false, tx: 0 };
-  const hk = { x: 0, off: 0, ph: 0, yaw: 1.57, act: null, idleT: 6, walkAmt: 0, halt: 0 }; let hiker, fire, visitor, bird = { t: -1 }, birdMesh, vis = { t: -1 }, far = new Vector3();
+  const T0 = { focus: false, brk: false, run: false, idle: true, left: 0, frac: 0, round: 0, last: false, tx: 0, scrub: false };
+  const hk = { x: 0, off: 0, ph: 0, yaw: 1.57, act: null, idleT: 6, halt: 0, v: 0, ov: 0 }, gaze = new Vector3(); let hiker, fire, visitor, bird = { t: -1 }, birdMesh, vis = { t: -1 }, far = new Vector3();
   const sunLit = new Color(), P0 = { a: [new Color(), new Color(), new Color(), new Color(), new Color(), new Color()], n: [1, 1, .01, 0], dir: new Vector3(0, 1, 0), ld: new Vector3(0, 1, 0), first: true };
   const vs = a => a.map(q => new Vector3(...q).normalize()), DIRS = vs([[.72, .16, -.62], [-.55, .74, .22], [.40, .13, -.80], [-.45, .5, -.25], [.42, .52, -.55]]), LDIR = vs([[.82, .34, -.22], [-.55, .74, .22], [.86, .36, -.08], [-.45, .6, .05], [.5, .6, -.35]]);
   const KEYS = [[0, 0], [.13, 1], [.42, 1], [.52, 2], [.63, 3], [.73, 4], [.91, 4], [1, 0], [1.13, 1], [1.4, 1]];
@@ -185,7 +119,7 @@ vec3 vv=(viewMatrix*vec4(v,0.)).xyz;a.xyz+=vv*position.y*(.75+aS*.5);vec2 sd=nor
     return T0.last ? curve([[0, .03], [.3, .45], [.5, .68], [.86, .9], [1, 1]], f) : curve([[0, .03], [.42, .46], [.68, .66], [1, .8]], f);
   }
   function light(dt) {
-    const h = hour(); let i = 1; while (h > KEYS[i][0]) i++; const [a, b] = [KEYS[i - 1], KEYS[i]], k = sm(0, 1, (h - a[0]) / (b[0] - a[0])), A1 = world.e.pal[a[1]], B = world.e.pal[b[1]], e = P0.first ? 1 : ease(.55, dt); P0.first = false;
+    const h = hour(); let i = 1; while (h > KEYS[i][0]) i++; const [a, b] = [KEYS[i - 1], KEYS[i]], k = sm(0, 1, (h - a[0]) / (b[0] - a[0])), A1 = world.e.pal[a[1]], B = world.e.pal[b[1]], e = P0.first ? 1 : ease(T0.scrub ? 9 : .55, dt); P0.first = false;
     [0, 1, 2, 3, 5, 6].forEach((c, q) => P0.a[q].lerp(_c.set(A1[c]).lerp(sunLit.set(B[c]), k), e)); [4, 7, 8, 9].forEach((c, q) => P0.n[q] += (mix(A1[c], B[c], k) - P0.n[q]) * e);
     P0.dir.lerp(_v.copy(DIRS[a[1]]).lerp(DIRS[b[1]], k), e).normalize(); P0.ld.lerp(_v.copy(LDIR[a[1]]).lerp(LDIR[b[1]], k), e).normalize();
     const nk = r => r === 4 ? 1 : r === 3 ? .45 : 0, nt = mix(nk(a[1]), nk(b[1]), k); lv.night += (nt - lv.night) * e;
@@ -196,38 +130,40 @@ vec3 vv=(viewMatrix*vec4(v,0.)).xyz;a.xyz+=vv*position.y*(.75+aS*.5);vec2 sd=nor
     U.uFog.value = P0.n[2] * (1 + .55 * dull); U.uLit.value = Math.max(P0.n[3], dull * .7); U.uNight.value = lv.night * (1 - dull); U.uMist.value = lv.mist * .72; U.uAurora.value = lv.aurora * lv.night; U.uGold.value = mix(.62, 1.5, sm(0, 1, lv.night)) * (T0.idle ? .4 : 1);
     PU.uExp.value = mix(1.04, 1.32, lv.night);
   }
-  function beginRest(dur) { const x = hk.x; hk.act = { x, dur, t: 0, st: 0 }; }
-  function walkTo(tx, dt) { const d = tx - hk.x, m = Math.min(Math.abs(d), PACE * 1.45 * dt); hk.x += Math.sign(d) * m; return m; }
+  function settle() { if (!T0.brk || T0.left <= 25) return; hk.off = 1; hk.act = { x: hk.x, dur: Infinity, t: 8, st: 2, lit: true }; lv.fire = 1; }
+  function beginRest(dur) { const x = hk.x + (dur === Infinity ? 0 : hk.v * .4); hk.ov = 0; hk.act = { x, dur, t: 0, st: 0 }; }
+  function walk(dt, go, tx) { const gap = tx - hk.x, want = go ? cl(PACE + gap * .5, 0, PACE * 1.45) : 0; hk.v += (want - hk.v) * ease(want > hk.v ? 2.2 : 3.4, dt); if (hk.v < .004 && !want) hk.v = 0; hk.x += hk.v * dt; }
+  function aside(dt, to) { const gap = to - hk.off, want = Math.sign(gap) * Math.min(.17, Math.abs(gap) * 1.6 + .012); hk.ov += (want - hk.ov) * ease(Math.abs(want) > Math.abs(hk.ov) ? 2.2 : 5, dt); hk.off += hk.ov * dt; if ((to - hk.off) * gap <= 0 || Math.abs(to - hk.off) < .002) { hk.off = to; hk.ov = 0; } }
   function stepHiker(dt) {
     const w = world, act = hk.act, campX = (T0.round + 1) * w.L, prev = [hk.x, w.T(hk.x) + hk.off * -4.9]; let pose = 'stand', face = null, hy = null;
     if (act) {
-      act.t += dt; const camp = act.dur === Infinity, over = camp ? !T0.brk || (T0.left < 15 && !T0.last) : act.t > act.dur || !T0.focus; fire.position.set(act.x + 1.05, w.h(act.x + 1.05, w.T(act.x) - 4.9) + .02, w.T(act.x) - 4.9); fire.visible = true;
+      act.t += dt; if (act.st !== 9) hk.v *= 1 - ease(2.5, dt); const camp = act.dur === Infinity, over = T0.scrub ? false : camp ? !T0.brk || (T0.left < 15 && !T0.last) : act.t > act.dur || !T0.focus; fire.position.set(act.x + 1.05, w.h(act.x + 1.05, w.T(act.x) - 4.9) + .02, w.T(act.x) - 4.9); fire.visible = true;
       fire.scale.setScalar(camp ? 1 : act.st === 9 ? Math.max(.001, fire.scale.x - (act.st === 9 && hk.off < .6 ? dt * .8 : 0)) : Math.min(1, fire.scale.x + dt * .7));
-      if (act.st === 0) { hk.off = Math.min(1, hk.off + dt * .16); if (hk.off >= 1) { act.st = 1; act.k = 0; } }
+      if (act.st === 0) { hk.x += (act.x - hk.x) * ease(2.5, dt); aside(dt, 1); if (hk.off >= 1) { act.st = 1; act.k = 0; } }
       else if (act.st === 1) { act.k += dt; pose = act.k > .4 && act.k < 7 ? 'kneel' : 'sit'; face = [1, .12]; if (act.k > 3.4 && !act.lit) { act.lit = true; onCue('match'); } if (act.k > 7.6) act.st = 2; if (over) act.st = 3; }
       else if (act.st === 2) { pose = Math.sin(act.t * .19) > .82 ? 'sip' : 'sit'; face = [1, .12]; if (over) { act.st = 3; act.k = 0; act.lit = false; for (let i = 0; i < 9; i++) puff(fire.position.x, fire.position.y + .3, fire.position.z, rnd(-.15, .15), rnd(.4, .9), 0, 4, .4, 1.8, [.8, .85, .9], .3); } }
       else if (act.st === 3) { act.k += dt; if (act.k > 1.6) act.st = 9; }
-      else { hk.off = Math.max(0, hk.off - dt * .16); if (hk.off <= 0) { hk.act = null; } }
+      else { aside(dt, 0); if (hk.off < .3) walk(dt, T0.focus && T0.run, T0.tx); if (hk.off <= 0) hk.act = null; }
     } else {
-      if (T0.brk) { walkTo(campX, dt); if (Math.abs(campX - hk.x) < .05 && T0.left > 25) beginRest(Infinity); }
-      else if (T0.focus && T0.run && !hk.halt) walkTo(Math.max(T0.tx, hk.x), dt);
-      hk.idleT -= dt; if (hk.idleT < 0) { if (hk.halt) { hk.halt = 0; hk.idleT = rnd(50, 130); } else if (!T0.focus || !T0.run || T0.left > 120) { hk.halt = 1; hk.idleT = rnd(5, 9); } } if (on.star && lv.night > .5) hk.halt = 1; if (hk.halt) { pose = 'look'; face = [.55, -1]; }
+      const near0 = campX - hk.x;
+      if (T0.scrub) hk.v = 0; else if (T0.brk) { if (near0 > .04) walk(dt, true, campX - (near0 < 1 ? PACE * 2 * (1 - near0) : 0)); else { hk.x += (campX - hk.x) * ease(2.5, dt); hk.v *= 1 - ease(2.5, dt); if (T0.left > 25) { beginRest(Infinity); hk.act.x = campX; } } }
+      else walk(dt, T0.focus && T0.run && !hk.halt, T0.tx);
+      hk.idleT -= dt; if (hk.idleT < 0) { if (hk.halt) { hk.halt = 0; hk.idleT = rnd(50, 130); } else if (!T0.focus || !T0.run || T0.left > 120 && T0.tx - hk.x < 40) { hk.halt = 1; hk.idleT = rnd(5, 9); } } if (on.star && lv.night > .5) hk.halt = 1; if (hk.halt) { pose = 'look'; face = [.55, -1]; }
       const near = w.camps.find(c => c.k && Math.abs(c.x - hk.x) < 70); if (near) { fire.visible = true; fire.scale.setScalar(1); fire.position.set(near.x + 1.05, w.h(near.x + 1.05, w.T(near.x) - 4.9) + .02, w.T(near.x) - 4.9); } else { fire.visible = false; fire.scale.setScalar(.001); }
     }
     const z = w.T(hk.x) + hk.off * -4.9, dx = hk.x - prev[0], dz = z - prev[1], ds = Math.hypot(dx, dz), v = ds / Math.max(dt, .001), moving = v > .06;
-    hk.walkAmt += ((moving ? 1 : 0) - hk.walkAmt) * ease(6, dt); if (moving) { const b = Math.floor(hk.ph / Math.PI); hk.ph += ds * Math.PI * 2 / 1.24; if (Math.floor(hk.ph / Math.PI) !== b) onStep(U.uBase.value > .5 || U.uSnow.value > .4, U.uWet.value); }
-    if (moving) pose = 'stand'; const tp = POSE[pose], e = ease(pose === 'sit' ? 2.6 : 3.4, dt); for (const k in tp) hiker.cur[k] += (tp[k] - hiker.cur[k]) * e; hiker.cup.visible = pose === 'sip' || (act && act.st === 2); hiker.pole.visible = !act || act.st === 0 || act.st === 9;
     const yawT = face && !moving ? Math.atan2(face[0], face[1]) : moving ? Math.atan2(dx, dz) : hk.yaw; let q = yawT - hk.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); hk.yaw += q * ease(3.2, dt);
-    hiker.apply(hk.ph, hk.walkAmt); const gy = mix(w.Y(hk.x), w.h(hk.x, z), sm(.12, .5, hk.off)); hiker.root.position.set(hk.x, gy, z); hiker.root.rotation.y = hk.yaw;
-    hiker.head.rotation.y = vis.t > 0 && vis.t < 40 ? cl(Math.atan2(visitor.g.position.x - hk.x, visitor.g.position.z - z) - hk.yaw, -1.1, 1.1) * .8 : Math.sin(U.uT.value * .23) * .28 * (moving ? .8 : .4);
+    const seen = vis.t > 0 && vis.t < 40 ? visitor.g.position : Traffic.near && Traffic.near.p; gaze.copy(seen || _v.set(hk.x + 9 * Math.sin(hk.yaw + Math.sin(U.uT.value * .23) * .3), hiker.root.position.y, z + 9 * Math.cos(hk.yaw + Math.sin(U.uT.value * .23) * .3))); gaze.y += seen ? (vis.t > 0 ? .7 : 1.6) : 1.5;
+    const jumped = Math.hypot(hk.x - hiker.root.position.x, z - hiker.root.position.z) > 2; hiker.root.position.set(hk.x, w.walk(hk.x, z), z); hiker.root.rotation.y = hk.yaw; if (jumped) hiker.reset();
+    hiker.step(dt, { v, pose: moving ? 'stand' : pose, ground: w.walk, look: gaze, wave: Traffic.near && Traffic.near.greet, path: hk.off ? undefined : hk.x, wind: U.uWind.value, hold: !act || act.st === 0 || act.st === 9 ? 'poles' : pose === 'sip' || act.st === 2 ? 'cup' : '' });
     const fireOn = act && act.lit && act.st < 3 ? 1 : 0; lv.fire += (fireOn - lv.fire) * ease(fireOn ? .5 : 1.3, dt); flameU.uF.value = lv.fire;
     const lampOn = lv.night > .62 && !(act && act.st > 0 && act.st < 9) ? 1 : 0; if (lampOn !== hk.lamp) { if (hk.lamp !== undefined) onCue('lamp'); hk.lamp = lampOn; } lv.lamp += (lampOn - lv.lamp) * ease(5, dt);
-    hiker.root.updateMatrixWorld(true); hiker.lens.getWorldPosition(U.uLp.value); hiker.lens.getWorldDirection(U.uLd.value); U.uLd.value.y -= .3; U.uLd.value.normalize(); U.uLi.value = lv.lamp * 2.6; hiker.lens.material.color.setRGB(.1 + 9 * lv.lamp, .1 + 7.6 * lv.lamp, .1 + 5 * lv.lamp);
-    const pl = .06 + .94 * Math.max(sm(.15, .6, lv.night), world.e.ice ? .55 : 0); hiker.packLamp.material.color.setRGB(5.5 * pl, 2.7 * pl, .8 * pl); hiker.packLamp.getWorldPosition(_v); U.uGl.value[NG - 1].set(_v.x, _v.y + .15, _v.z + .75, 1.15 * pl * (1 - .6 * lv.fire));
+    const B = hiker.body; hiker.root.updateMatrixWorld(true); B.lens.getWorldPosition(U.uLp.value); B.bones.lamp.getWorldDirection(U.uLd.value); U.uLd.value.y -= .3; U.uLd.value.normalize(); U.uLi.value = lv.lamp * 2.6; B.lens.material.color.setRGB(.1 + 9 * lv.lamp, .1 + 7.6 * lv.lamp, .1 + 5 * lv.lamp);
+    const pl = .06 + .94 * Math.max(sm(.15, .6, lv.night), world.e.ice ? .55 : 0); B.lantern.material.color.setRGB(5.5 * pl, 2.7 * pl, .8 * pl); B.lantern.getWorldPosition(_v); U.uGl.value[NG - 1].set(_v.x, _v.y + .15, _v.z + .75, 1.15 * pl * (1 - .6 * lv.fire));
     if ((U.uBase.value > .5 || lv.night > .5) && Math.random() < dt * 1.1) { const p = U.uLp.value, d = U.uLd.value; puff(p.x + d.x * .08, p.y - .1, p.z + d.z * .08, d.x * .22, .1, d.z * .22, 1.7, .07, .42, [1, 1, 1], .22); }
     U.uHx.value = act && hk.off > 0 ? act.x : hk.x;
   }
-  function startVisitor() { vis = { t: 0, x: hk.x + 7.5, d: -5 - Math.random() }; let n = 0; while (world.blocked(vis.x, world.T(vis.x) + vis.d, 1) && n++ < 12) vis.x += 2; }
+  function startVisitor() { vis = { t: 0, x: hk.x + 7.5, d: -5 - Math.random() }; let n = 0; while (!world.free(vis.x, world.T(vis.x) + vis.d, 1) && n++ < 12) vis.x += 2; }
   function stepAnimals(dt) {
     if (bird.t >= 0) { bird.t += dt; const u = bird.t / 24, c = cam.position; birdMesh.visible = u < 1; if (u >= 1) bird.t = -1; const a = mix(-46, 62, u); birdMesh.position.set(c.x + a, U.uGround.value + 6 + Math.sin(u * 3.1) * 3.2, c.z - 42 - u * 24); birdMesh.rotation.set(-.05, Math.PI / 2 + .24, 0); }
     const v = visitor; if (vis.t < 0) { v.g.visible = false; return; } vis.t += dt; const t = vis.t, go = t > 34 ? t - 34 : 0; const inn = Math.min(1, t / 7), sp = go ? 1.5 : t < 7 ? .85 : 0; const x = vis.x + (1 - inn) * 5 + go * 1.1, z = world.T(vis.x) + vis.d - (1 - inn) * 3 - go * 1.2; v.g.visible = t < 48; if (t >= 48) vis.t = -1;
@@ -236,7 +172,7 @@ vec3 vv=(viewMatrix*vec4(v,0.)).xyz;a.xyz+=vv*position.y*(.75+aS*.5);vec2 sd=nor
   }
   const lights = []; let lightT = 0;
   function stepLights(dt) {
-    if ((lightT -= dt) < 0) { lightT = .4; lights.length = 0; for (const l of world.lights()) { const d = Math.hypot(l[0] - hk.x - 3, (l[2] - world.T(hk.x)) * .8); if (d < 62) lights.push([d, l]); } lights.sort((a, b) => a[0] - b[0]); }
+    if ((lightT -= dt) < 0) { lightT = .4; lights.length = 0; for (const l of [...world.lights(), ...Traffic.lights()]) { const d = Math.hypot(l[0] - hk.x - 3, (l[2] - world.T(hk.x)) * .8); if (d < 62) lights.push([d, l]); } lights.sort((a, b) => a[0] - b[0]); }
     const g = U.uGl.value, lit = U.uLit.value, t = U.uT.value, f = fire.position, fl = .86 + .1 * Math.sin(t * 11) + .08 * Math.sin(t * 17.3) + .06 * Math.sin(t * 29); g[0].set(f.x + .05 * Math.sin(t * 13), f.y + .75, f.z + .1, lv.fire * 8.5 * fl);
     const mx = lights.length >= NG - 1 ? lights[NG - 2][0] : 62; for (let i = 1; i < NG - 1; i++) { const l = lights[i - 1]; if (l) g[i].set(l[1][0], l[1][1], l[1][2], l[1][3] * lit * (.95 + .05 * Math.sin(t * 3 + i * 9)) * (1 - sm(mx * .75, mx, l[0]))); else g[i].w = 0; }
   }
@@ -254,45 +190,71 @@ vec3 vv=(viewMatrix*vec4(v,0.)).xyz;a.xyz+=vv*position.y*(.75+aS*.5);vec2 sd=nor
     U.uStar.value.x = cl(1 - ((on.star || 0) - 1.5) / 2.2); U.uStar.value.y = on.star > 1.5 && on.star < 3.7 ? Math.sin(U.uStar.value.x * Math.PI) * lv.night : 0;
     lv.sea = world.e.sea ? 1 - sm(world.L * .3, world.L * .8, hk.x) : 0; lv.stream = 1 - sm(3, 34, world.near('rivers', hk.x)); lv.lake = 1 - sm(4, 26, world.near('lakes', hk.x));
   }
-  const VIEW = { walk: [-3.6, 10.2, 27.5, 4.4, 2.9, -9], idle: [-2.2, 8.2, 28.5, 1.6, .2, -8], camp: [2.6, 4.3, 16.5, 1.7, 1.1, -10], top: [.6, 6.6, 20, 1.9, 2.9, -10], sky: [-3, 6.2, 28, 4.5, 7.0, -9], tall: [-1, 9.5, 33, .8, 3.4, -8] };
+  const VIEW = { walk: [-3.1, 8.9, 23.4, 3.7, 2.7, -8], idle: [-2.2, 8.2, 28.5, 1.6, .2, -8], camp: [2.6, 4.3, 16.5, 1.7, 1.1, -10], top: [.6, 6.6, 20, 1.9, 2.9, -10], sky: [-3, 6.2, 28, 4.5, 7.0, -9], tall: [-1, 9.5, 33, .8, 3.4, -8] };
   const cv = [...VIEW.idle], eye = new Vector3(), look = new Vector3(); let camSnap = true;
   function stepCam(dt) {
     const near = hk.act && hk.act.st > 0 && hk.act.st < 9, key = near ? T0.brk && T0.last ? 'top' : 'camp' : (on.aurora > 6 || on.star) && lv.night > .5 ? 'sky' : T0.idle ? 'idle' : 'walk', V = cam.aspect < 1 && !near ? VIEW.tall : key === 'idle' && world.e.idle || VIEW[key], k = camSnap ? 1 : ease(near ? .4 : .5, dt); V.forEach((v, i) => cv[i] += (v - cv[i]) * k);
     const x = hk.x, z = world.T(x), y = world.Y(x), t = U.uT.value, s = calm ? 0 : 1, f = camSnap ? 1 : ease(1.6, dt); far.lerp(_v.set(x, y, z * .85 + world.T(x + 6) * .15), f); camSnap = false;
     eye.set(far.x + cv[0] + s * Math.sin(t * .05) * 1.4, far.y + cv[1] + s * Math.sin(t * .071) * .35, far.z + cv[2]); eye.y = Math.max(eye.y, world.h(eye.x, eye.z) + 2.4); look.set(far.x + cv[3], far.y + cv[4], far.z + cv[5]); cam.position.copy(eye); cam.lookAt(look); cam.updateMatrixWorld();
-    _v.copy(hiker.root.position); _v.y += 1; _v.applyMatrix4(cam.matrixWorldInverse); PU.uFoc.value = -_v.z; _v.applyMatrix4(cam.projectionMatrix); PU.uC.value.set(cl(_v.x * .5 + .5, .3, .7), cl(_v.y * .5 + .56, .3, .62));
-    const q = 84 / 2048; sun.target.position.set(Math.round((far.x + 6) / q) * q, y, Math.round((far.z - 9) / q) * q); sun.position.copy(sun.target.position).addScaledVector(P0.ld, 90);
+    _v.copy(hiker.root.position); _v.y += .95; _v.applyMatrix4(cam.matrixWorldInverse); PU.uFoc.value = -_v.z; _v.applyMatrix4(cam.projectionMatrix); PU.uC.value.set(cl(_v.x * .5 + .5, .3, .7), cl(_v.y * .5 + .56, .3, .62));
+    const q = 84 / Q.shadow; sun.target.position.set(Math.round((far.x + 6) / q) * q, y, Math.round((far.z - 9) / q) * q); sun.position.copy(sun.target.position).addScaledVector(P0.ld, 90);
     sky.position.copy(cam.position);
   }
-  let sky, last = 0, acc = 0, slow = 0, warm = 0;
+  function guess() {
+    const gl = R3.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), n = gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+    return /NVIDIA|GeForce|RTX|GTX|Quadro|Radeon (RX|Pro|VII)|Arc\(TM\) [AB]\d|Apple M\d+ (Pro|Max|Ultra)/i.test(n) ? 'high' : /SwiftShader|llvmpipe|Basic Render|Intel.*HD/i.test(n) ? 'low' : 'medium';
+  }
+  function quality(name) {
+    Q.tier = name in TIERS ? name : guess(); Object.assign(Q, TIERS[Q.tier]); scale = 1; top = Q.tier === 'high' ? 1.6 : 1; meter.reset();
+    sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(Q.shadow, Q.shadow); resize();
+  }
+  function resize() {
+    cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 46 : FOV; cam.updateProjectionMatrix();
+    const r = R3.domElement.getBoundingClientRect(), d = devicePixelRatio || 1;
+    Post.resize(r.width, r.height, Math.min(d, Math.sqrt(Q.px * 1e6 / (r.width * r.height)) * scale), cam, Math.min(d, 2));
+  }
+  const meter = {
+    gl: null, ext: null, q: null, ms: 0, n: 0,
+    reset() { this.ms = 0; this.n = 0; },
+    around(f) { const { gl, ext } = this; if (!ext || this.q) return f(); this.q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, this.q); f(); gl.endQuery(ext.TIME_ELAPSED_EXT); },
+    add(ms) { if (this.n++ > 40) this.ms += (ms - (this.ms || ms)) * .06 + (this.ms ? 0 : ms); },
+    read(gap) { const { gl, ext, q } = this; if (!ext) return this.add(gap - 4); if (!q || !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return; if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) this.add(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); this.q = null; },
+  };
+  let top = 1;
+  function adapt(gap) {
+    if (gap > 400) return; meter.read(gap); const m = meter.ms, k = m > 16.8 ? Math.max(.6, Math.min(.92, Math.sqrt(13.5 / m))) : meter.ext && m && m < 9.5 && meter.n > 420 ? Math.min(1.25, Math.sqrt(12.5 / m)) : 1;
+    if (meter.n < 90 || k === 1) return; const to = cl(scale * k, .42, top); if (Math.abs(to / scale - 1) > .03) { scale = to; resize(); } meter.reset();
+  }
+  const draw = () => { Glass.step(cam); Post.draw(scene, fx, cam); Glass.draw(R3); };
+  let sky, last = 0, acc = 0;
   function sim(now) {
     let dt = (now - last) / 1000; if (dt < .012 || !world) return 0; last = now; dt = Math.min(dt, 1);
     const ts = api.speed; U.uT.value += dt * ts;
-    if (Math.abs(T0.tx - hk.x) > 160 && !hk.act && T0.focus) pendingJump = true;
-    if (pendingJump) { fadeTo = 1; if (fade > .97) { pendingJump = false; hk.x = T0.tx; hk.off = 0; hk.act = null; lv.fire = 0; camSnap = true; fadeTo = 0; if (T0.brk && T0.left > 25) { hk.off = 1; hk.act = { x: hk.x, dur: Infinity, t: 8, st: 2, lit: true }; } } }
-    fade += (fadeTo - fade) * ease(fadeTo ? 5 : 1.6, dt); PU.uFade.value = fade;
-    schedule(dt * ts); light(dt); stepWeather(dt); stepHiker(dt); stepAnimals(dt); stepCam(dt); world.update(hk.x, cam.position); stepLights(dt); stepPuffs(dt); return dt;
+    if (Math.abs(T0.tx - hk.x) > 240 && !hk.act && T0.focus && !T0.scrub) pendingJump = true;
+    if (pendingJump && !fadeTo && Math.abs(T0.tx - hk.x) < 3 && hk.off > 0 === T0.brk) pendingJump = false;
+    if (pendingJump) { fadeTo = 1; brisk = true; if (fade > .97) { pendingJump = false; P0.first = true; delete on.night; Traffic.clear(); hk.x = T0.tx; hk.v = 0; hk.off = 0; hk.act = null; lv.fire = 0; camSnap = true; fadeTo = 0; settle(); } }
+    fade += (fadeTo - fade) * ease(fadeTo ? 12 : brisk ? 3.4 : 1.6, dt); PU.uFade.value = fade;
+    schedule(dt * ts); light(dt); stepWeather(dt); stepHiker(dt); stepAnimals(dt); stepCam(dt); Traffic.step(dt, hk, T0, lv); world.update(hk.x, cam.position); stepLights(dt); stepPuffs(dt); return dt;
   }
   const api = {
-    speed: 1, VIEW, draw, T0, hk, lv, on, force, ENVS, EV, U, PU, get world() { return world; }, get fps() { return api._f; }, get gl() { return R3; }, get drawn() { return acc; },
-    init(canvas) {
-      R3 = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); R3.toneMapping = THREE.NoToneMapping; R3.shadowMap.enabled = true; R3.shadowMap.autoUpdate = false; R3.shadowMap.type = THREE.PCFSoftShadowMap; R3.info.autoReset = true;
-      scene = new THREE.Scene(); fx = new THREE.Scene(); cam = new THREE.PerspectiveCamera(FOV, 1.7, NEAR, FAR); hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1); sun = new THREE.DirectionalLight(0xffffff, 1); sun.castShadow = true; const s = sun.shadow; s.mapSize.set(2048, 2048); Object.assign(s.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 5, far: 190 }); s.bias = -.0006; s.normalBias = .06; s.radius = 3; scene.add(hemi, sun, sun.target);
+    speed: 1, VIEW, draw, T0, hk, lv, on, force, ENVS, EV, U, PU, get world() { return world; }, get fps() { return api._f; }, get gl() { return R3; }, get scene() { return scene; }, get cam() { return cam; }, get hiker() { return hiker; }, get drawn() { return acc; },
+    init(canvas, level) {
+      R3 = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); R3.toneMapping = THREE.NoToneMapping; R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap; Post.init(R3); meter.gl = R3.getContext(); meter.ext = meter.gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      scene = new THREE.Scene(); fx = new THREE.Scene(); cam = new THREE.PerspectiveCamera(FOV, 1.7, NEAR, FAR); hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1); sun = new THREE.DirectionalLight(0xffffff, 1); sun.castShadow = true; const s = sun.shadow; Object.assign(s.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 5, far: 190 }); s.bias = -.0006; s.normalBias = .06; s.radius = 3; scene.add(hemi, sun, sun.target);
       assets(); sky = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 24), skyMat); sky.frustumCulled = false; sky.renderOrder = -5; scene.add(sky); starField(); field('snow', 0, 2600, [54, 26, 50], '.105'); field('leaf', 1, 170, [46, 18, 40], '.17'); field('fly', 2, 80, [34, 4.6, 22], '.16'); rainField(); initPuffs();
-      fire = makeFire(); fire.visible = false; birdMesh = makeBirds(); scene.add(fire, birdMesh); resize(); addEventListener('resize', resize);
+      Traffic.init({ scene, cam, say: t => onSay(t), snd: (n, p) => onTrail(n, p) }); fire = makeFire(); fire.visible = false; birdMesh = makeBirds(); scene.add(fire, birdMesh); quality(level); addEventListener('resize', resize);
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
     },
     set(i, L, R) {
-      const e = ENVS[i]; if (world) world.dispose(); for (const o of [hiker?.root, visitor?.g]) if (o) { scene.remove(o); o.traverse(m => { m.geometry?.dispose(); if (m.material && m.material !== A.m.bare) m.material.dispose(); }); } world = World(e, L, R); scene.add(world.group); hiker = makeHiker(e); visitor = makeVisitor(e); scene.add(hiker.root, visitor.g); PU.uTint.value.set(e.deep);
-      for (const k in on) delete on[k]; for (const k in lv) if (k !== 'night') lv[k] = 0; bird.t = vis.t = -1; U.uSnow.value = 0; P0.first = true; fade = 1; fadeTo = 0; pendingJump = false; hk.act = null; hk.off = 0; hk.halt = 0; hk.x = T0.tx; camSnap = true; nextEv = 14; far.set(hk.x, world.Y(hk.x), world.T(hk.x)); cam.position.set(hk.x, 9, 27);
-      if (T0.brk && T0.left > 25) { hk.off = 1; hk.act = { x: hk.x, dur: Infinity, t: 8, st: 2, lit: true }; }
+      const e = ENVS[i]; if (world) world.dispose(); if (hiker) { hiker.cone.geometry.dispose(); hiker.cone.material.dispose(); hiker.dispose(); } if (visitor) { scene.remove(visitor.g); visitor.g.traverse(m => m.geometry?.dispose()); } world = World(e, L, R); scene.add(world.group); hiker = makeHiker(e); visitor = makeVisitor(e); scene.add(hiker.root, visitor.g); PU.uTint.value.set(e.deep); Traffic.world(world);
+      for (const k in on) delete on[k]; for (const k in lv) if (k !== 'night') lv[k] = 0; bird.t = vis.t = -1; U.uSnow.value = 0; P0.first = true; fade = 1; fadeTo = 0; brisk = false; pendingJump = false; hk.act = null; hk.off = 0; hk.halt = 0; hk.v = 0; hk.x = T0.tx; camSnap = true; nextEv = 14; far.set(hk.x, world.Y(hk.x), world.T(hk.x)); cam.position.set(hk.x, 9, 27);
+      settle(); return Post.warm(scene, fx, cam);
     },
-    jump() { pendingJump = true; }, sim, on_(o) { onSay = o.say || onSay; onStep = o.step || onStep; onCue = o.cue || onCue; },
+    jump() { pendingJump = true; }, sim, on_(o) { onSay = o.say || onSay; onStep = o.step || onStep; onCue = o.cue || onCue; onTrail = o.trail || onTrail; },
     frame(now, full) {
-      const need = full ? 13 : 29; if (now - acc < need) return false; const gap = now - acc; acc = now; const dt = sim(now); if (!dt) return false; draw();
-      api._f = mix(api._f || 30, 1000 / gap, .05); warm++;
-      if (warm > 60 && gap < 400) { slow = gap > 46 ? slow + gap / 46 : Math.max(0, slow - .5); if (slow > 45 && scale > .5) { scale *= .82; slow = 0; warm = 45; resize(); } } return true;
-    }, get scale() { return scale; },
+      full = full || Q.still > 30; if (now - acc < (full ? 13 : 29)) return false; const gap = now - acc; acc = now; const dt = sim(now); if (!dt) return false;
+      meter.around(draw); api._f = mix(api._f || 30, 1000 / gap, .05); if (full) adapt(gap); return true;
+    }, quality, get scale() { return scale; }, get ms() { return meter.ms; },
   };
   return api;
 })();
