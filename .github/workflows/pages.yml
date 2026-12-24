@@ -2,7 +2,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['releases/**', '.github/workflows/pages.yml']
+    paths: ['releases/**', 'src/page/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,9 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: |
-          mkdir site
-          cp "$(ls releases/version-*/trail-timer.html | sort -V | tail -n 1)" site/index.html
+      - run: python3 src/page/build.py "$(ls releases/version-*/trail-timer.html | sort -V | tail -n 1)" site
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
