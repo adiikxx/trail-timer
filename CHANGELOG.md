@@ -1,6 +1,19 @@
 # Changelog
 
-Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, and versions 7 and 8 on 24 December 2026. The newest one comes first.
+Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, and versions 7 to 9 on 24 December 2026. The newest one comes first.
+
+## 9.0.0
+
+**Sticky notes**
+
+- Notes take a colour that suits the region: ice blue in Silent Valley, sea green on the coast, yellow at the Ember Lakes, pink in Blossom Vale and so on. The ink matches the paper.
+- The colour changes softly when you reach another region.
+- The palette button opens a small choice of colours. A colour you pick stays with that note, and the first field with the mountain gives it back to the region.
+- Notes from earlier versions follow the region too, unless their colour was changed.
+
+**Fixes**
+
+- The dog no longer floats. Its paws reach the ground, on the trail and in the loading screen.
 
 ## 8.0.0
 

@@ -23,7 +23,7 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 - **Your own hiker.** Choose female or male, the skin tone and the hair. Every region hides one small thing to find, such as a scarf, a feather or a walking stick, and the hiker can wear it.
 - **Real breaks.** The hiker rests in a house with a fire, the dog and a hot drink: tea, cocoa or coffee. Every region has its own house and its own room, and a souvenir from every region you visited stands on the shelf. A soft light helps you breathe slowly.
 - **A goal for every hike.** You name it before you set off, and it stays with you on the way.
-- **Sticky notes.** Tasks and thoughts have a place at the bottom left, in handwriting, with bullet points, tick boxes, bold, italic and a highlighter. The key N catches a thought while you walk and keeps it for the break. A switch under Session turns the notes on or off.
+- **Sticky notes.** Tasks and thoughts have a place at the bottom left, in handwriting, with bullet points, tick boxes, bold, italic and a highlighter. Their colour suits the region you are in, such as blue in the snow or pink under the cherry trees, and you can pick another one for each note. The key N catches a thought while you walk and keeps it for the break. A switch under Session turns the notes on or off.
 - **A trail journal.** Every finished focus round becomes a postcard of the place you reached. A look back shows the last week, without scores or streaks.
 - **Life along the way.** Other hikers, groups, riders, carriages and sleighs pass by or walk with you for a while. Some sit down at your campfire, and now and then a rider offers a lift. The trail runs past wheat fields, streams, windmills and a lighthouse, a steam train crosses a far viaduct, and weather and daylight change.
 - **A living camera.** It sways, looks around, dives into the fields and turns to the people you meet. A switch under Session keeps it still.
@@ -34,9 +34,9 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 - **A first walk while it loads.** The loading screen is a small paper landscape at sunrise, in the colours of the region you are in. The hiker and the dog are already on their way.
 - **Your real sky, if you like.** A switch under Session matches the light in the scene to the time of day where you are.
 
-| Sticky notes | A train at night |
+| Sticky notes in the colour of the place | A train at night |
 | --- | --- |
-| ![A yellow note with tick boxes over a wheat field](docs/pictures/v6-notes.jpg) | ![A lit train on a viaduct above a snowy valley](docs/pictures/v6-train.jpg) |
+| ![A blue note in the snow, a sea green one at the coast, a pink one under cherry trees and a lilac one on the moor](docs/pictures/v9-notes.jpg) | ![A lit train on a viaduct above a snowy valley](docs/pictures/v6-train.jpg) |
 
 | Company at the campfire | A lift from a rider |
 | --- | --- |
@@ -86,6 +86,7 @@ Every version is kept as a ready file and as source code.
 
 | Version | Ready file | Source code | What changed |
 | --- | --- | --- | --- |
+| 9 | [trail-timer.html](releases/version-9/trail-timer.html) | tag `v9.0.0` | Notes in the colours of each region |
 | 8 | [trail-timer.html](releases/version-8/trail-timer.html) | tag `v8.0.0` | The loading screen |
 | 7 | [trail-timer.html](releases/version-7/trail-timer.html) | tag `v7.0.0` | The Ultra graphics level |
 | 6 | [trail-timer.html](releases/version-6/trail-timer.html) | tag `v6.0.0` | Sticky notes, a steam train, company at the fire, lifts, and a journey you can take along |

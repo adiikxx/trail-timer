@@ -2,11 +2,11 @@
 const REGIONS = (() => {
   const [winter, coast, autumn] = ENVS, from = (base, o) => ({ ...base, idle: undefined, ...o, grow: { ...base.grow, ...o.grow } }), g = (...a) => a;
   const list = [
-    { ...winter, stops: ['The village', 'The frozen lake', 'Sledge bridge', 'Lantern pass', 'The snowbound chapel', 'Cloud ridge', 'Fox hollow', 'The ice steps', 'The high hut', 'The last larch', 'The white summit'] },
-    { ...coast, stops: ['River mouth', 'Dune gate', 'The lower lake', 'Pine shelf', 'Shepherd bridge', 'Gull rocks', 'The west ridge', 'Bell meadow', 'Glacier step', 'The last stair', 'The summit'] },
-    { ...autumn, fall: ['#d9470f', '#f29e29', .22], stops: ['Boathouse', 'Birch landing', 'The long lake', 'Copper bridge', 'Heron bay', 'Larch saddle', 'The charcoal clearing', 'The old quarry', 'Rowan steps', 'Wind gate', 'The lookout'] },
+    { ...winter, note: ['#bfdff0', '#d9ecf5', '#a9cfe6', '#1c3a4c', '#2f6e92'], stops: ['The village', 'The frozen lake', 'Sledge bridge', 'Lantern pass', 'The snowbound chapel', 'Cloud ridge', 'Fox hollow', 'The ice steps', 'The high hut', 'The last larch', 'The white summit'] },
+    { ...coast, note: ['#c2e6e0', '#f3e4c8', '#a8d8d4', '#16393f', '#1f7a80'], stops: ['River mouth', 'Dune gate', 'The lower lake', 'Pine shelf', 'Shepherd bridge', 'Gull rocks', 'The west ridge', 'Bell meadow', 'Glacier step', 'The last stair', 'The summit'] },
+    { ...autumn, note: ['#fbe391', '#f9cd98', '#f4edcf', '#3b2d1a', '#a9582a'], fall: ['#d9470f', '#f29e29', .22], stops: ['Boathouse', 'Birch landing', 'The long lake', 'Copper bridge', 'Heron bay', 'Larch saddle', 'The charcoal clearing', 'The old quarry', 'Rowan steps', 'Wind gate', 'The lookout'] },
     from(coast, {
-      crop: ['#b9b552', '#9fae50'], cut: 0, poppy: [['cup', '#e8432b'], ['cup', '#e8432b'], ['daisy', '#6d86ee'], ['cup', '#f6c9d8']], home: 'blossom', name: 'Blossom Vale', sub: 'Cherry orchards to the green saddle', seed: 131, alt: [560, 1640], deep: '#2b1838', tint: '#ffb7d0', sea: false, hero: .5, fall: ['#f7b9cf', '#ffe6ee', .2],
+      crop: ['#b9b552', '#9fae50'], cut: 0, poppy: [['cup', '#e8432b'], ['cup', '#e8432b'], ['daisy', '#6d86ee'], ['cup', '#f6c9d8']], home: 'blossom', name: 'Blossom Vale', note: ['#fad0dc', '#fce6e6', '#f3bccd', '#4a2136', '#b0466f'], sub: 'Cherry orchards to the green saddle', seed: 131, alt: [560, 1640], deep: '#2b1838', tint: '#ffb7d0', sea: false, hero: .5, fall: ['#f7b9cf', '#ffe6ee', .2],
       stops: ['Orchard gate', 'Cherry lane', 'Mill brook', 'Bee meadow', 'The stone well', 'Swallow barn', 'Lilac bend', 'The goat path', 'The green saddle', 'Petal steps', 'Blossom top'],
       pal: [['#ffd7c9', '#d9b9d6', '#7ea3cf', '#ffd2ae', 3.1, '#b3b8e2', '#75876a', 1.05, .0070, .6],
       ['#e6f1ea', '#a9d6e6', '#5fa6d6', '#fff4e0', 3.6, '#aed6ee', '#7f9a62', 1.15, .0056, 0],
@@ -19,7 +19,7 @@ const REGIONS = (() => {
       weather: { rain: 2.5, wind: 3, mist: 1.5, birds: 5, visitor: 1.5, campfire: 1.8, fireflies: 3, star: 2 },
     }),
     from(coast, {
-      home: 'fjord', name: 'Fjord Road', sub: 'Ferry landing to the old beacon', seed: 197, alt: [0, 1380], deep: '#082a2c', tint: '#8fe0d0', idle: coast.idle, hero: .56,
+      home: 'fjord', name: 'Fjord Road', note: ['#c6e2cd', '#e3ecd9', '#aed3bf', '#17392f', '#2c7a5c'], sub: 'Ferry landing to the old beacon', seed: 197, alt: [0, 1380], deep: '#082a2c', tint: '#8fe0d0', idle: coast.idle, hero: .56,
       stops: ['Ferry landing', 'The net sheds', 'Otter bay', 'The wet wood', 'Moss bridge', 'Seven falls', 'Raven wall', 'Cloud shelf', 'The fog horn', 'Rain gate', 'The old beacon'],
       pal: [['#f0cdbb', '#a9b6c4', '#557f9a', '#ffd0a6', 2.6, '#8fb1c4', '#54685c', 1.1, .0092, .7],
       ['#dce8e6', '#9fc0c8', '#5488a0', '#f4f1e4', 2.8, '#a0c4ce', '#5f7a5c', 1.2, .0084, .15],
@@ -32,7 +32,7 @@ const REGIONS = (() => {
       weather: { rain: 6, wind: 2.5, mist: 4, birds: 3, visitor: 1.5, campfire: 1.8, fireflies: 1.5, star: 2 },
     }),
     from(coast, {
-      crop: ['#c4b07a', '#a99358'], cut: .35, home: 'moor', name: 'Heather Moor', sub: 'Peat bridges to the windy top', seed: 251, alt: [320, 1120], deep: '#24172f', tint: '#d7b2f0', sea: false, hero: .53,
+      crop: ['#c4b07a', '#a99358'], cut: .35, home: 'moor', name: 'Heather Moor', note: ['#dccbee', '#ece2f4', '#cab4e4', '#33224a', '#7549a5'], sub: 'Peat bridges to the windy top', seed: 251, alt: [320, 1120], deep: '#24172f', tint: '#d7b2f0', sea: false, hero: .53,
       stops: ['The drover gate', 'Peat bridge', 'The standing stone', 'Curlew flats', 'The long loch', 'Thistle rise', 'The ruined fold', 'Wool cairn', 'Amber ridge', 'Windy gap', 'Moor top'],
       pal: [['#f7d3b4', '#c9b0bd', '#7a88ab', '#ffd0a0', 2.9, '#a8aec8', '#6d6050', 1.05, .0080, .7],
       ['#ece6da', '#bfcbd0', '#7f9db4', '#fff2da', 3.2, '#b8c8d4', '#7c6f52', 1.12, .0072, .1],
@@ -45,7 +45,7 @@ const REGIONS = (() => {
       weather: { rain: 3.5, wind: 5, mist: 3.5, birds: 3, visitor: 2.5, campfire: 1.8, fireflies: 1, star: 3 },
     }),
     from(autumn, {
-      crop: ['#d4a552', '#bd8a3c'], cut: .75, home: 'larch', name: 'Larch Gold', sub: 'Golden woods to the first snow', seed: 307, alt: [1180, 2870], deep: '#2c1c08', tint: '#ffd68a', hero: .47, fall: ['#e59a1f', '#f6cc4c', .2],
+      crop: ['#d4a552', '#bd8a3c'], cut: .75, home: 'larch', name: 'Larch Gold', note: ['#f6cf72', '#e4e4a4', '#fbe5b0', '#3a2a10', '#9a5f12'], sub: 'Golden woods to the first snow', seed: 307, alt: [1180, 2870], deep: '#2c1c08', tint: '#ffd68a', hero: .47, fall: ['#e59a1f', '#f6cc4c', .2],
       stops: ['The sawmill', 'Resin wood', 'Deer bridge', 'The golden bowl', 'Marmot terrace', 'Mirror tarn', 'Nutcracker wood', 'The stone stairs', 'First snow', 'The notch', 'Golden horn'],
       pal: [['#ffd6a8', '#c6bccb', '#6690bd', '#ffd09a', 3.3, '#a2b6d6', '#806a42', 1.0, .0064, .6],
       ['#eaf0e6', '#9fcbe2', '#3f86c2', '#fff1d4', 3.9, '#a6cbe8', '#8c7444', 1.08, .0052, 0],
@@ -58,7 +58,7 @@ const REGIONS = (() => {
       weather: { rain: 1.5, wind: 3, mist: 1.5, birds: 4, visitor: 2.5, campfire: 1.8, fireflies: 1, star: 4, snow: p => p > .7 ? 5 : 0 },
     }),
     from(autumn, {
-      wet: .5, home: 'canyon', name: 'Red Rock Trail', sub: 'Juniper washes to the red crown', seed: 359, alt: [1240, 2310], deep: '#3a140c', tint: '#ffb48a', litter: false, hero: .51, fall: ['#c98a3c', '#e8c07a', .03],
+      wet: .5, home: 'canyon', name: 'Red Rock Trail', note: ['#f6c3a2', '#fadfc6', '#eeae8a', '#4a2012', '#b04a22'], sub: 'Juniper washes to the red crown', seed: 359, alt: [1240, 2310], deep: '#3a140c', tint: '#ffb48a', litter: false, hero: .51, fall: ['#c98a3c', '#e8c07a', .03],
       stops: ['Trading post', 'Juniper wash', 'Echo bridge', 'The red arch', 'Swift canyon', 'Sage flat', 'The long shadow', 'The painted wall', 'Condor ledge', 'Sand stairs', 'The red crown'],
       pal: [['#ffcfa6', '#dfa9a6', '#7f8fbe', '#ffc58e', 3.3, '#b8a8bc', '#8e5a3c', 1.0, .0060, .6],
       ['#f6e2c6', '#b4cfd6', '#4f93c0', '#fff0d2', 4.0, '#b4cbd8', '#a5663e', 1.05, .0048, 0],
@@ -71,7 +71,7 @@ const REGIONS = (() => {
       weather: { rain: 1, wind: 5, mist: .6, birds: 4, visitor: 1.5, campfire: 2, fireflies: 0, star: 5 },
     }),
     from(winter, {
-      home: 'aurora', name: 'Aurora Pass', sub: 'Blue lakes under the northern sky', seed: 419, alt: [940, 3120], deep: '#0c1440', tint: '#8ff0c8', hero: .64,
+      home: 'aurora', name: 'Aurora Pass', note: ['#c6d3f4', '#c9efdf', '#b3c1ec', '#1b2654', '#3c55b0'], sub: 'Blue lakes under the northern sky', seed: 419, alt: [940, 3120], deep: '#0c1440', tint: '#8ff0c8', hero: .64,
       stops: ['Sled station', 'The blue lake', 'Ptarmigan wood', 'The ice bridge', 'The silent bowl', 'Moonrise', 'Crystal gap', 'The wind harp', 'The polar hut', 'Star steps', 'Aurora pass'],
       pal: [['#f3c6cc', '#a9b4dc', '#4d6cae', '#ffc8b4', 2.8, '#8fa6dc', '#4d6092', 1.2, .0088, .9],
       ['#d3e2f4', '#93b6e0', '#4478b8', '#fbeee0', 2.5, '#8db4e2', '#57799e', 1.2, .0088, .5],

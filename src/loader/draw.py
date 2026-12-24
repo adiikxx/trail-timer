@@ -86,7 +86,7 @@ def build():
         d += fir(x, 7.35 - wave(x, 44, parts), 2.6 + 3.9 * r.random() ** 1.4, r)
         x += (.7 + 1.3 * r.random()) if r.random() < .62 else 3.2 + 3.6 * r.random()
     out.append(layer('wood', 44, 9, f'<path d="{d}"/>'))
-    d = ridge(28, 4, 3.0, [(.018, 3, .4), (.012, 8, 1.9)], 56, 4); lamps = ''
+    d = ridge(28, 4, 2.98, [(.008, 3, .4), (.004, 8, 1.9)], 56, 4); lamps = ''
     for i in range(150):
         x = .3 + 27.4 * r.random(); h = .07 + .16 * r.random() ** 2; lean = .1 * (r.random() - .35)
         d += f'M{f(x - .018)} 3.05l{f(.018 + lean)}-{f(h + .05)} {f(.018 - lean)} {f(h + .05)}z'
