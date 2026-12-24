@@ -5,6 +5,7 @@ const TIERS = {
   low: { px: 1.2, taps: 28, shadow: 2048, ao: 0, rays: 0, grass: .55, people: 5, still: 30 },
   medium: { px: 1.9, taps: 40, shadow: 2048, ao: 0, rays: 0, grass: 1, people: 7, still: 30 },
   high: { px: 3.8, taps: 72, shadow: 4096, ao: 1, rays: 1, grass: 2, people: 12, still: 60 },
+  ultra: { px: 3.8, taps: 72, shadow: 4096, ao: 1, rays: 1, grass: 3.2, people: 12, still: 60 },
 }, FILM = {
   none: { ss: 1, vol: 0, mir: 0, gi: 0, pen: 0 },
   low: {},

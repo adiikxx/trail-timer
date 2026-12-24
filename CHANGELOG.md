@@ -1,6 +1,20 @@
 # Changelog
 
-Versions 1 to 5 were made on 23 December 2026, and version 6 in the night after. The newest one comes first.
+Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, and version 7 on 24 December 2026. The newest one comes first.
+
+## 7.0.0
+
+**Graphics**
+
+- Ultra is a new level above High. It has the full picture quality of cinematic mode: mirrored water, light beams, soft shadows and film colours. The normal camera stays, and there are no black bars.
+- The grass is denser on Ultra than on High.
+- Ultra steps down by itself when the computer gets slow.
+- Auto never picks Ultra. You choose it under Session.
+
+**Fixes**
+
+- On phones and small windows, open panels no longer cover the clock.
+- The page has its own icon in the browser tab.
 
 ## 6.0.0
 

@@ -309,7 +309,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     return /NVIDIA|GeForce|RTX|GTX|Quadro|Radeon (RX|Pro|VII)|Arc\(TM\) [AB]\d|Apple M\d+ (Pro|Max|Ultra)/i.test(n) ? 'high' : /SwiftShader|llvmpipe|Basic Render|Intel.*HD/i.test(n) ? 'low' : 'medium';
   }
   function quality(name) {
-    want = name; Q.tier = name in TIERS ? name : guess(); Object.assign(Q, FILM.none, TIERS[Q.tier], film ? FILM[LEVEL[Math.min(2, LEVEL.indexOf(Q.tier) + less)]] : {}, { film }); scale = 1; top = Q.tier === 'high' ? 1.6 : 1; meter.reset();
+    if (name !== want) less = 0; want = name; Q.tier = name in TIERS ? name : guess(); const rich = film || Q.tier === 'ultra'; Object.assign(Q, FILM.none, TIERS[Q.tier], rich ? FILM[LEVEL[Math.min(2, rank() + less)]] : {}, { film: rich }); scale = 1; top = rank() ? 1 : 1.6; meter.reset();
     sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(Q.shadow, Q.shadow); resize();
   }
   function resize() {
@@ -324,10 +324,10 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     add(ms) { if (this.n++ > 40) this.ms += (ms - (this.ms || ms)) * .06 + (this.ms ? 0 : ms); },
     read(gap) { const { gl, ext, q } = this; if (!ext) return this.add(gap - 4); if (!q || !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return; if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) this.add(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); this.q = null; },
   };
-  let top = 1, film = false, less = 0, want = 'auto'; const LEVEL = ['high', 'medium', 'low'];
+  let top = 1, film = false, less = 0, want = 'auto'; const LEVEL = ['high', 'medium', 'low'], rank = () => Math.max(0, LEVEL.indexOf(Q.tier));
   function adapt(gap) {
     if (gap > 400) return; meter.read(gap); const m = meter.ms, k = m > 16.8 ? Math.max(.6, Math.min(.92, Math.sqrt(13.5 / m))) : meter.ext && m && m < 9.5 && meter.n > 420 ? Math.min(1.25, Math.sqrt(12.5 / m)) : 1;
-    if (meter.n < 90 || k === 1) return; const to = cl(scale * k, .42, top); if (film && to < .52 && LEVEL.indexOf(Q.tier) + less < 2) { less++; quality(want); } else if (Math.abs(to / scale - 1) > .03) { scale = to; resize(); } meter.reset();
+    if (meter.n < 90 || k === 1) return; const to = cl(scale * k, .42, top); if (Q.film && to < .52 && rank() + less < 2) { less++; quality(want); } else if (Math.abs(to / scale - 1) > .03) { scale = to; resize(); } meter.reset();
   }
   const draw = () => { if (!lv.inside) Tracks.flush(R3, hk.x, lv.snow); Glass.step(cam); if (lv.inside) Room.draw(cam); else Post.draw(scene, fx, cam, sun); Glass.draw(R3); };
   function photo(h) {
@@ -352,7 +352,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     if (pendingJump && !fadeTo && T0.seg === seg && Math.abs(T0.tx - hk.x) < 3 + STARS && hk.off > 0 === T0.brk && !lv.inside === !(T0.brk && T0.kind === 'hut' && T0.left > 25)) pendingJump = false;
     if (pendingJump) { fadeTo = 1; brisk = true; if (fade > .97) { pendingJump = false; veil = ''; P0.first = true; delete on.night; if (T0.seg !== seg) { set(T0.seg).then(reveal, reveal); setTimeout(reveal, 6000); fade = fadeTo = 1; held = true; } else { place(); if (!held) fadeTo = 0; } } }
     else if (veil) { fadeTo = 1; brisk = true; if (fade > .97) { veil === 'in' ? enter() : leave(); veil = ''; fadeTo = 0; } }
-    PU.uFilm.value += ((film ? 1 : 0) - PU.uFilm.value) * ease(2.2, dt); PU.uMx.value = .0155 + .0045 * PU.uFilm.value; HX.film = film; HX.bar = PU.uBar.value = Math.max(0, PU.uBar.value + ((film && HX.away ? api.bar() : -.004) - PU.uBar.value) * ease(1.9, dt));
+    PU.uFilm.value += ((Q.film ? 1 : 0) - PU.uFilm.value) * ease(2.2, dt); PU.uMx.value = .0155 + .0045 * PU.uFilm.value; HX.film = film; HX.bar = PU.uBar.value = Math.max(0, PU.uBar.value + ((film && HX.away ? api.bar() : -.004) - PU.uBar.value) * ease(1.9, dt));
     fade += (fadeTo - fade) * ease(fadeTo ? 12 : brisk ? 3.4 : 1.6, dt); PU.uFade.value = fade;
     schedule(dt * ts); light(dt); stepWeather(dt); stepHiker(dt); doors(dt); if (lv.inside) { hiker.root.visible = false; Room.step(dt, T0, lv, on, cam); return dt; } hiker.root.visible = true; Room.prepare(world.e, 2.5); if (Dog.on) Dog.follow(dt, hk, world, lv, T0, vis.t > 0 ? visitor.g.position : null); stepAnimals(dt); stepCam(dt); if (!stepped) Traffic.step(dt, hk, T0, lv); stepped = false; world.update(hk.x, cam.position, Director.yaw); stepTrain(dt); stepLights(dt); stepPuffs(dt); return dt;
   }
@@ -371,7 +371,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     frame(now, full) {
       full = full || Q.still > 30; if (now - acc < (full ? 13 : 29)) return false; const gap = now - acc; acc = now; const dt = sim(now); if (!dt) return false;
       meter.around(draw); api._f = mix(api._f || 30, 1000 / gap, .05); if (full) adapt(gap); return true;
-    }, quality, bar() { const a = cam.aspect; return a < 1 ? .07 : cl((1 - a / 2.39) / 2, 0, .135); }, get film() { return film; }, set film(on) { if (film === !!on) return; film = !!on; less = 0; quality(want); if (world) Post.warm(scene, fx, cam); }, get scale() { return scale; }, get ms() { return meter.ms; },
+    }, quality, bar() { const a = cam.aspect; return a < 1 ? .07 : cl((1 - a / 2.39) / 2, 0, .135); }, get film() { return film; }, set film(on) { if (film === !!on) return; film = !!on; if (Q.tier === 'ultra') return; less = 0; quality(want); if (world) Post.warm(scene, fx, cam); }, get scale() { return scale; }, get ms() { return meter.ms; },
   };
   return api;
 })();

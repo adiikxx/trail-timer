@@ -67,7 +67,9 @@ You can also drag the small trail bar under the clock, like the bar of a video.
 
 ## Graphics
 
-The timer needs WebGL 2. It picks a quality level by itself and lowers it when the computer gets slow. You can set Low, Medium or High yourself under Session. Cinematic mode needs the most power, so a computer with a separate graphics card shows it best.
+The timer needs WebGL 2. It picks a quality level by itself and lowers it when the computer gets slow. You can set Low, Medium, High or Ultra yourself under Session. Ultra gives every view the rich light of cinematic mode and denser grass, without the black bars and film shots. Ultra and cinematic mode need the most power, so a computer with a separate graphics card shows them best.
+
+![The hiker and the dog in deep green grass, on the Ultra level](docs/pictures/v7-ultra.jpg)
 
 ## Privacy
 
@@ -79,6 +81,7 @@ Every version is kept as a ready file and as source code.
 
 | Version | Ready file | Source code | What changed |
 | --- | --- | --- | --- |
+| 7 | [trail-timer.html](releases/version-7/trail-timer.html) | tag `v7.0.0` | The Ultra graphics level |
 | 6 | [trail-timer.html](releases/version-6/trail-timer.html) | tag `v6.0.0` | Sticky notes, a steam train, company at the fire, lifts, and a journey you can take along |
 | 5 | [trail-timer.html](releases/version-5/trail-timer.html) | tag `v5.0.0` | Your own hiker, nine finds, cinematic mode and new clocks |
 | 4 | [trail-timer.html](releases/version-4/trail-timer.html) | tag `v4.0.0` | The living camera, fields and streams, houses and rooms for every region |

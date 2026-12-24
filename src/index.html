@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Trail timer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23f0a35c'/%3E%3Ccircle cx='45' cy='19' r='7' fill='%23fff1cf'/%3E%3Cpath d='M0 49 22 19l13 17 8-9 21 22a15 15 0 0 1-15 15H15A15 15 0 0 1 0 49z' fill='%23264a52'/%3E%3Cpath d='M31 64c-2-7 9-9 6-15-2-4-7-5-5-10' fill='none' stroke='%23fff1cf' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <meta name="claude:search" content="An immersive Pomodoro focus timer. Name a goal, watch the hiker lace the boots and set off, and walk one long journey through nine 3D regions while you work. Every break is in a mountain hut by the fire with tea, a dog and a slow breathing glow. Finished sessions light lanterns along the trail and add postcards to a journal. Handwritten sticky notes, a weekly look back, a sound mixer, gentle bells instead of alarms, quiet mode, other hikers, riders and a steam train on a far viaduct.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -80,6 +81,7 @@ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;ba
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgb(0 0 0/.35)}
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgb(255 255 255/.24)}input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:#fff}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{height:44px;padding:0 16px;border-radius:22px;background:rgb(255 255 255/.13);font-size:15px;font-weight:500}.chips button:hover{background:rgb(255 255 255/.22)}.chips [aria-pressed=true]{background:#fff;color:var(--deep)}#moments{gap:7px}#moments button{height:38px;padding:0 13px;font-size:14px}
+#gfx{gap:5px;flex-wrap:nowrap}#gfx button{flex:1 1 auto;padding:0 3px}
 .step div{display:flex;align-items:center;justify-content:flex-end;gap:6px}.step output{min-width:74px;text-align:center;font-variant-numeric:tabular-nums}
 .step button{flex:none;width:44px;height:44px;border-radius:50%;background:rgb(255 255 255/.13);font-size:22px;line-height:1}.step button:hover{background:rgb(255 255 255/.22)}
 #sexes button{flex:1}#sMe label{margin-top:10px}#tone::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--tones);box-shadow:inset 0 0 0 1px rgb(255 255 255/.3)}#tone::-moz-range-track{height:12px;border-radius:6px;background:var(--tones);box-shadow:inset 0 0 0 1px rgb(255 255 255/.3)}#tone::-moz-range-progress{background:none}#tone::-webkit-slider-thumb{width:26px;height:26px;margin-top:-7px;border:3px solid #fff;background:var(--tone)}#tone::-moz-range-thumb{width:20px;height:20px;border:3px solid #fff;background:var(--tone)}
@@ -118,10 +120,12 @@ body.away #pin{opacity:0}body.away #notes:not(:focus-within) #tools{opacity:0}bo
 @media(max-width:1225px){body.sheeted #notes{display:none}body.notes:not(.sheeted):not(.run) #intro,body.notes:not(.sheeted):not(.run) .row{transform:translateX(calc((1225px - 100vw)*.46))}}
 @media(max-width:1023px){body.notes:not(.sheeted) #intro,body.notes:not(.run) #ask{display:none}body.notes:not(.sheeted).run .row{transform:translateX(max(0px,calc(506px - 50vw)))}body.notes:not(.sheeted):not(.run) .row{transform:translateX(max(0px,calc(422px - 50vw)))}}
 @media(max-width:759px){#pin{left:auto;bottom:auto;right:clamp(16px,3vw,44px);top:calc(clamp(20px,4vh,40px) + 62px)}#notes{left:16px;right:16px;width:auto;bottom:186px;max-height:clamp(150px,calc(100vh - 560px),420px)}#tools button{width:30px}body.notes .row{transform:none!important}#breath{margin-left:0}}
+@media(max-width:1023px) and (min-height:621px){.sheet.open{max-height:calc(100vh - 350px)}}
+@media(min-width:621px) and (max-width:1023px) and (min-height:621px){.sheet.open{max-height:max(270px,calc(100vh - 430px))}}
 @media(max-width:1023px){body:not(.away) #breath{opacity:0;transition-duration:.5s}body.sheeted #intro,body.sheeted .row,body.sheeted #where,body.sheeted #next,body.sheeted #say,body.sheeted #aim{display:none}}
 @media(min-width:1024px){.sheet{position:fixed;right:clamp(16px,3vw,44px);bottom:clamp(16px,3.2vh,30px);width:min(400px,calc(47vw - 300px));min-width:300px;margin:0;opacity:0;transform:translate(-14px,22px) scale(.94);transform-origin:0 100%;transition:opacity .22s,transform .3s,display .3s allow-discrete}
 .sheet.open{opacity:1;transform:none;transition:opacity .3s,transform .5s cubic-bezier(.3,1.35,.5,1),display .5s allow-discrete}@starting-style{.sheet.open{opacity:0;transform:translate(-14px,22px) scale(.94)}}}
-@media(min-width:1024px) and (max-width:1250px){.sheet{bottom:calc(clamp(16px,3.2vh,30px) + 92px)}}
+@media(min-width:1024px) and (max-width:1250px){.sheet{bottom:calc(clamp(16px,3.2vh,30px) + 92px)}}@media(min-width:1024px) and (max-width:1420px){#gfx{gap:4px}#gfx button{font-size:13px}}
 @media(min-width:1024px) and (max-width:1180px){#intro,.row{transition:transform .4s}body.sheeted #intro,body.sheeted .row{transform:translateX(calc(100vw - 1180px))}}
 @media(max-width:620px){#hud{width:calc(100vw - 100px)}#clock{font-size:76px}nav button{font-size:13px}nav button span{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}.row{gap:14px}#go{width:160px}body:not(.run) .row{flex-wrap:wrap}#ask{flex:1 1 100%}}
 @media(max-height:460px){#notes{max-height:148px;bottom:calc(clamp(16px,3.2vh,30px) + 62px)}#ink{min-height:60px;padding-top:8px}}@media(max-height:620px){#dock h1+p,#meta{display:none}#dock h1{margin-bottom:10px;font-size:26px}nav{margin-top:12px}nav button{height:52px}#clock{font-size:64px}#bar{width:240px}.sheet{max-height:46vh;overflow:auto}}
@@ -176,7 +180,7 @@ body.away #pin{opacity:0}body.away #notes:not(:focus-within) #tools{opacity:0}bo
     <h2>Notes</h2><button class="swi" id="stick" role="switch" aria-checked="false"><span>Sticky notes</span><i></i></button><small>Bottom left, for tasks and thoughts. Key N catches a thought while you walk and keeps it for the break.</small>
     <h2>Light</h2><button class="swi" id="real" role="switch" aria-checked="false"><span>Follow my real sky</span><i></i></button><small id="rnote"></small>
     <h2>Camera</h2><button class="swi" id="live" role="switch" aria-checked="true"><span>Moving camera</span><i></i></button><button class="swi" id="cine" role="switch" aria-checked="false"><span>Cinematic mode</span><i></i></button><small>Wide picture, long lenses and richer light. It starts when the mouse rests. Key C.</small>
-    <h2>Graphics</h2><div class="chips" id="gfx"></div>
+    <h2>Graphics</h2><div class="chips" id="gfx"></div><small>Ultra adds the rich light of cinematic mode and denser grass, without the black bars and film shots. It needs a strong graphics card.</small>
   </div>
   <nav class="glass" id="tabs" aria-label="Journey, journal and settings"></nav>
 </section>
