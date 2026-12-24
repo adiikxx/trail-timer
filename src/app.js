@@ -1,5 +1,5 @@
 'use strict';
-{
+Load.begin(() => {
   const $ = id => document.getElementById(id), body = document.body, KEY = 'trail-timer', now = () => Date.now();
   const ic = d => `<svg class="i">${d}</svg>`, PLAY = $('go').querySelector('path').getAttribute('d'), PAUSE = 'M7 4.5h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1zM14 4.5h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z';
   const TABS = [['Journey', '<path d="M3 19 10 6l4 7 2-3 5 9zM8 10l2 1.6L12 10"/>'], ['Hiker', '<path d="M8 8.800C8 5.600 9.300 4 12 4s4 1.600 4 4.800M4.800 8.800h14.400M8.600 9v1.200a3.400 3.400 0 0 0 6.800 0V9M5 20c.5-3.400 3.300-5.200 7-5.200s6.500 1.800 7 5.200"/>'], ['Journal', '<rect x="4" y="5" width="16" height="14" rx="2.2"/><path d="M4.5 16l4.5-4.5 3.5 3.5 2.5-2.2 4.5 3.7"/><circle cx="15.5" cy="9" r="1.3"/>'], ['Sound', '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.500v3"/>'], ['Session', '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.800h5"/>']], SHEETS = ['sWay', 'sMe', 'sCards', 'sSound', 'sTime'];
@@ -186,9 +186,9 @@
     body.classList.toggle('away', pn > awakeUntil && (Timer.running || Scene.film && !ritual) && !open && !typing && !$('big').open); body.classList.toggle('quiet', pn - touched > HUSH && Timer.running && !open && !typing); Scene.hx.away = body.classList.contains('away'); Scene.hx.ui = body.classList.contains('quiet') || Scene.film && Scene.hx.away ? 0 : 1; Scene.hx.side = open && innerWidth > 1023 ? 1 : 0; Scene.hx.dress = !!open && open.id === 'sMe';
   }
   function loop(t) { requestAnimationFrame(loop); feed(now()); breathe(t); Scene.frame(t, t < awakeUntil + 800); }
-  try { if (!document.createElement('canvas').getContext('webgl2')) throw 0; Scene.init($('view'), gfx); if (saved.film === true) Scene.film = true; } catch (e) { console.error(e); $('oops').style.display = 'grid'; }
-  if ($('oops').style.display !== 'grid') { Scene.on_({ say, step: Snd.step, cue: Snd.cue, trail: Snd.trail }); const start = () => { if (start.done) return; start.done = true; requestAnimationFrame(loop); spots(); if (!Kit.S.met && innerWidth > 1023 && innerHeight > 620 && Timer.phase === 'idle') sheet('sMe'); }; lastT = now(); rebuild().then(start, start); setTimeout(start, 8000); setInterval(tick, 250); }
+  let able = true; try { if (!document.createElement('canvas').getContext('webgl2')) throw 0; Scene.init($('view'), gfx); if (saved.film === true) Scene.film = true; } catch (e) { console.error(e); able = false; Load.late('This scene needs WebGL 2, which is switched off or missing in this browser. Turn on hardware acceleration, or open it in a current Chrome, Edge, Safari or Firefox.'); }
+  if (able) { Scene.on_({ say, step: Snd.step, cue: Snd.cue, trail: Snd.trail, warm: k => Load.step(.8 + .16 * k, .5) }); const start = () => { if (start.done) return; start.done = true; requestAnimationFrame(loop); wake(); Load.done(); spots(); if (!Kit.S.met && innerWidth > 1023 && innerHeight > 620 && Timer.phase === 'idle') sheet('sMe'); }; lastT = now(); rebuild().then(start, start); setTimeout(start, 15000); setInterval(tick, 250); }
   Notes.init({ change: () => $('stick').setAttribute('aria-checked', Notes.S.on), jotted: (n, quick) => { if (quick) say(Timer.phase === 'break' ? 'Saved on your thoughts note.' : 'Saved for the break.', true); } });
   { const c = Journal.list[0]; if (c) hangUp(c.id); } hint();
   window.trail = { say, Notes, Pack, Week, lookBack, loadPack, Scene, Snd, Timer, Journey, Journal, rebuild, changed, lay, arrived, sheet, feed: () => feed(now()), tick };
-}
+});

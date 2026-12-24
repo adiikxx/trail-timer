@@ -131,7 +131,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     birds: { d: [24, 24], say: 'A flock flies over' }, visitor: { d: [48, 48], say: 'A deer stops by' }, campfire: { d: [65, 95], say: 'A short rest by the fire' },
     fireflies: { d: [110, 190], night: 1, say: 'Fireflies are out' }, aurora: { d: [110, 200], night: 1, say: 'Northern lights' }, star: { d: [9, 9], night: 1, say: 'A shooting star' }, night: { d: [240, 240], say: 'Night is falling' },
   };
-  const on = {}, lv = { warm: 0, inside: 0, rain: 0, snow: 0, wind: 0, mist: 0, fireflies: 0, aurora: 0, fire: 0, night: 0, sea: 0, stream: 0, lamp: 0 }; let nextEv = 14, onSay = () => { }, onStep = () => { }, onCue = () => { }, onTrail = () => { };
+  const on = {}, lv = { warm: 0, inside: 0, rain: 0, snow: 0, wind: 0, mist: 0, fireflies: 0, aurora: 0, fire: 0, night: 0, sea: 0, stream: 0, lamp: 0 }; let nextEv = 14, onSay = () => { }, onWarm = () => { }, onStep = () => { }, onCue = () => { }, onTrail = () => { };
   const RARE = new Set(['aurora', 'star', 'visitor']); let rare = { t: 0, k: '' }, hold = 0;
   function chance() { const night = lv.night > .6 || T0.real === null, list = [...(night ? ['star', 'star', 'aurora'] : []), 'visitor']; rare = { t: rnd(18, 26 + Math.min(150, T0.left * .5)), k: Math.random() < (T0.kind === 'stars' ? .62 : .3) ? list[Math.random() * list.length | 0] : '' }; }
   function force(k, own) {
@@ -342,7 +342,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     const e = REGIONS[s.r], same = world && world.e.id === e.id; seg = s; if (world) world.dispose(); if (!same || !hiker) { if (hiker) { hiker.cone.geometry.dispose(); hiker.cone.material.dispose(); hiker.dispose(); } if (visitor) { scene.remove(visitor.g); visitor.g.traverse(m => m.geometry?.dispose()); } hiker = makeHiker(e); Room.brew(); Dog.prepare(1e9); visitor = makeVisitor(e); scene.add(hiker.root, visitor.g); }
     world = World(e, s.L, s.need, s.x); scene.add(world.group); PU.uTint.value.set(e.deep); Traffic.world(world); if (e.fall) { fields.leaf.u.uFa.value.set(e.fall[0]); fields.leaf.u.uFb.value.set(e.fall[1]); } else { fields.leaf.u.uFa.value.set('#8fa04a'); fields.leaf.u.uFb.value.set('#c9b25a'); }
     for (const k in on) delete on[k]; for (const k in lv) if (k !== 'night' && k !== 'inside') lv[k] = 0; bird.t = vis.t = covey.t = -1; covey.f = null; covey.mesh.visible = false; U.uSnow.value = 0; P0.first = true; fade = 1; fadeTo = 0; brisk = false; pendingJump = false; veil = ''; if (prep >= 0) { prep = 0; glowUp = 0; } else glowUp = 1; nextEv = 14; place(); far.set(hk.x, world.Y(hk.x), world.T(hk.x)); cam.position.set(hk.x, 9, 27);
-    return Post.warm(scene, fx, cam);
+    return Post.warm(scene, fx, cam, onWarm);
   }
   function sim(now) {
     let dt = (now - last) / 1000; if (dt < .012 || !world) return 0; last = now; dt = Math.min(dt, 1);
@@ -367,7 +367,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     },
     dress() { if (hiker) { hiker.body.dress(Kit.hero(world.e)); Kit.wear(hiker); } },
     set, photo, get prep() { return prep; }, ritual(on) { prep = on ? 0 : -1; if (on) { glowUp = 0; hk.halt = 0; } else glowUp = Math.max(glowUp, .6); },
-    jump() { pendingJump = true; }, sim, on_(o) { onSay = o.say || onSay; onStep = o.step || onStep; onCue = o.cue || onCue; onTrail = o.trail || onTrail; },
+    jump() { pendingJump = true; }, sim, on_(o) { onSay = o.say || onSay; onStep = o.step || onStep; onCue = o.cue || onCue; onTrail = o.trail || onTrail; onWarm = o.warm || onWarm; },
     frame(now, full) {
       full = full || Q.still > 30; if (now - acc < (full ? 13 : 29)) return false; const gap = now - acc; acc = now; const dt = sim(now); if (!dt) return false;
       meter.around(draw); api._f = mix(api._f || 30, 1000 / gap, .05); if (full) adapt(gap); return true;

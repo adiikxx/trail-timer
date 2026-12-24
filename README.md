@@ -31,6 +31,7 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 - **Sound.** Steps, wind, water, birds and the fire are made live in the browser. There are no audio files. A mixer sets how loud each part is.
 - **A calm screen.** The controls fade away while you work, and the clock shows only the minutes until the last one begins.
 - **Take it along.** Save your journey, journal, hiker and notes to a file, and load it on another computer.
+- **A first walk while it loads.** The loading screen is a small paper landscape at sunrise, in the colours of the region you are in. The hiker and the dog are already on their way.
 - **Your real sky, if you like.** A switch under Session matches the light in the scene to the time of day where you are.
 
 | Sticky notes | A train at night |
@@ -44,6 +45,10 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 | Your hiker and the things they found | Cinematic mode |
 | --- | --- |
 | ![The panel with skin tone, hair and nine finds](docs/pictures/v5-hiker.jpg) | ![A wide film picture with black bars](docs/pictures/v5-cinema.jpg) |
+
+| The loading screen, in the colours of four regions |
+| --- |
+| ![A hiker and a dog walk through a paper landscape at sunrise, in teal, pink, gold and blue](docs/pictures/v8-loading.jpg) |
 
 | Arriving in Blossom Vale | A break on Fjord Road | Souvenirs over the fire |
 | --- | --- | --- |
@@ -81,6 +86,7 @@ Every version is kept as a ready file and as source code.
 
 | Version | Ready file | Source code | What changed |
 | --- | --- | --- | --- |
+| 8 | [trail-timer.html](releases/version-8/trail-timer.html) | tag `v8.0.0` | The loading screen |
 | 7 | [trail-timer.html](releases/version-7/trail-timer.html) | tag `v7.0.0` | The Ultra graphics level |
 | 6 | [trail-timer.html](releases/version-6/trail-timer.html) | tag `v6.0.0` | Sticky notes, a steam train, company at the fire, lifts, and a journey you can take along |
 | 5 | [trail-timer.html](releases/version-5/trail-timer.html) | tag `v5.0.0` | Your own hiker, nine finds, cinematic mode and new clocks |
@@ -132,7 +138,8 @@ python3 src/page/build.py trail-timer.html site
 | `kit.js` | The choices for the hiker and the nine finds |
 | `traffic.js`, `horse.js`, `vehicles.js`, `dog.js` | Everyone else on the trail |
 | `glass.js`, `sound.js`, `sun.js` | Glass controls, sound, the real sky |
-| `page/` | The online page that opens faster and works offline |
+| `loader/` | Draws the landscape of the loading screen and writes it into `index.html` |
+| `page/` | The online page that opens faster and works offline, and its picture for link previews |
 
 ## Licence
 

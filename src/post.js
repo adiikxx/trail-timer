@@ -90,8 +90,8 @@ c=mix(c,uDeep,shade(vUv))+n*.004;float bw=fwidth(vUv.y);c*=smoothstep(uBar-bw,uB
     PU.tK.value = none; if (rt.k.length) { const [a, b] = rt.k; PU.tL.value = rt.l[1].texture; PU.uCut.value = 2.6; PU.uPx.value.set(1 / a.width, 0); pass(mStreak, a); PU.uCut.value = 0; PU.tL.value = a.texture; PU.uPx.value.set(4.5 / a.width, 0); pass(mStreak, b); PU.tK.value = b.texture; }
     PU.tL.value = rt.l[0].texture; rays(cam); pass(mOut, null); shown = true;
   }
-  function warm(scene, fx, cam) {
-    const passes = new THREE.Scene(), out = new THREE.Scene(), job = (s, c) => new Promise(done => { const all = R3.compile(s, c), poll = () => { all.forEach(m => { const p = R3.properties.get(m).currentProgram; if (!p || p.isReady()) all.delete(m); }); all.size ? setTimeout(poll, 10) : done(); }; setTimeout(poll, 10); }), add = (s, m) => s.add(new THREE.Mesh(fsq.geometry, m)); [Q.gi ? mAo2 : mAo, mAoBlur, mSky, mRay, mHalf, mBokeh, mMix, mDown, mUp, ...(Q.film ? [mKeep, mVol, mAdd, mStreak, mCopy, mFade] : [])].forEach(m => add(passes, m)); add(out, mOut);
+  function warm(scene, fx, cam, tell = () => { }) {
+    let total = 0, ready = 0; const passes = new THREE.Scene(), out = new THREE.Scene(), job = (s, c) => new Promise(done => { const all = R3.compile(s, c), poll = () => { all.forEach(m => { const p = R3.properties.get(m).currentProgram; if (!p || p.isReady()) { all.delete(m); ready++; } }); tell(ready / total); all.size ? setTimeout(poll, 10) : done(); }; total += all.size; setTimeout(poll, 10); }), add = (s, m) => s.add(new THREE.Mesh(fsq.geometry, m)); [Q.gi ? mAo2 : mAo, mAoBlur, mSky, mRay, mHalf, mBokeh, mMix, mDown, mUp, ...(Q.film ? [mKeep, mVol, mAdd, mStreak, mCopy, mFade] : [])].forEach(m => add(passes, m)); add(out, mOut);
     R3.setRenderTarget(rt.s); const all = [job(scene, cam), job(fx, cam), job(passes, fsCam)]; R3.setRenderTarget(null); return Promise.all([...all, job(out, fsCam)]);
   }
   const api = { cut: false, init(r) { R3 = r; }, resize, lens, draw, warm }; return api;

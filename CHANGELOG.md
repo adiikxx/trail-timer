@@ -1,6 +1,21 @@
 # Changelog
 
-Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, and version 7 on 24 December 2026. The newest one comes first.
+Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, and versions 7 and 8 on 24 December 2026. The newest one comes first.
+
+## 8.0.0
+
+**Loading screen**
+
+- While the timer loads, the hiker and the dog walk through a paper landscape. The sun rises as the loading moves on, and the picture fades into the real scene.
+- The landscape has the colours of the region you are in, with snow, petals, leaves or dust in the air.
+- It appears right away, also on a slow connection, and keeps moving while the computer prepares the scene.
+- When something goes wrong, the screen says what to do: when a part could not be loaded, when the graphics are switched off, or when a file preview does not run the timer.
+- With reduced motion switched on in the system, the picture stands still.
+- A shared link to the online page shows a matching picture.
+
+**Fixes**
+
+- A selected button stays white while the mouse is on it.
 
 ## 7.0.0
 
