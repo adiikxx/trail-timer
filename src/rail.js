@@ -106,6 +106,7 @@ else c=vec3(1.,.62,.27)*.26*uLit*(.62+.38*cos(vUv.x*68.07-34.03))*pow(vUv.y,2.2)
         const ph = -run.s * f / .62; for (const m of rods) { m.position.x = .28 * Math.cos(ph); m.position.y = .72 + .28 * Math.sin(ph); } if (loco.visible) { lamp.rotation.y = Math.atan2(cam.x - loco.position.x, cam.z - loco.position.z) - loco.rotation.y; }
         const tail = c + f * (CAR / 2 + GAP); if (f > 0 ? tail > q.sb + 9 : tail < q.sa - 9) { run = null; G.visible = false; wait = rnd(120, 220); }
       },
+      get train() { return run ? G : null; },
       funnel() { if (!run || !loco.visible || run.c < run.q.sa + 1 || run.c > run.q.sb - 1) return null; const a = loco.rotation.y; return [loco.position.x + 3.3 * Math.cos(a), loco.position.y + 4.1, loco.position.z - 3.3 * Math.sin(a), Math.cos(a) * run.v]; },
       dispose() { for (const q of list) if (q.G) drop(q); G?.removeFromParent(); },
     };

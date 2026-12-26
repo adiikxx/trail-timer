@@ -120,8 +120,8 @@ c+=vec3(1.,.5,.18)*.035*(1.+exp(-dot(vUv-vec2(.75,.35),vUv-vec2(.75,.35))*9.)*2.
   }
 
   const api = {
-    get man() { return man; }, get scene() { return scene; }, S, spot: { DOG, FIRE, YAW },
-    prepare(e, ms) { if (!Body.prepare(wear(e), ms)) return false; if (!built) init(); if ((look !== e.id || job || style !== Decor.get(e).key) && !api.busy) { if (!furnish(e, 2)) return false; dress(e); if (!warmed) { warmed = true; Post.warm(scene, fx, Scene.cam); } } return true; },
+    get man() { return man; }, get scene() { return scene; }, spares: () => scene ? [[scene, scene], [fx, fx]] : [], S, spot: { DOG, FIRE, YAW },
+    prepare(e, ms) { if (!Body.prepare(wear(e), ms)) return false; if (!built) init(); if ((look !== e.id || job || style !== Decor.get(e).key) && !api.busy) { if (!furnish(e, 2)) return false; dress(e); } const now = `${Rich.on}${look}${style}`; if (warmed !== now && !api.busy) { warmed = now; Post.warm(scene, fx, Scene.cam, { gentle: true }); } return true; },
     enter(e, T0) {
       init(); dress(e); E = e; since = 0; api.fresh = Shelf.set(holder, FIRE[0], 1.565, -2.1); api.brew();  PU.uTint.value.set(api.deep); held = stowed = false; brown = .05; steps = PLAN[T0.round % 2 ? 'tea' : 'toast']; if (T0.left < 150) steps = PLAN.tea; at = -1; next(); parts.fork.visible = false; api.busy = true; snap = true;
       S.pose = 'warm'; S.hold = ''; man.reset(); if (Dog.on) Dog.settle(scene, DOG, FIRE); scene.add(Scene.puffs); fx.add(Scene.puffs);
@@ -146,6 +146,7 @@ c+=vec3(1.,.5,.18)*.035*(1.+exp(-dot(vUv-vec2(.75,.35),vUv-vec2(.75,.35))*9.)*2.
       const far = nar ? 5.6 : mix(6.2, 4.55, wide), T = s ? V : VIEWS[0], base = [nar ? 1.15 : .52, 1.58, far, nar ? 1.1 : .66 + (cam.aspect > 1.4 ? -.12 : .1), 1.02, -1.6, 33, 0]; base.forEach((b, i) => { const to = b + (T[i] || 0) * (nar && !T[7] ? .4 : 1), w = snap ? 1 : 1 - Math.exp(-dt * .55); mid[i] = snap ? to : mid[i] + (to - mid[i]) * w; now[i] = snap ? to : now[i] + (mid[i] - now[i]) * w; });
       eye.set(now[0] + s * (.2 * Math.sin(t * .13) + .09 * Math.sin(t * .29 + 1)), now[1] + s * (.055 * Math.sin(t * .17 + 2) + .025 * Math.sin(t * .37)), now[2] + s * .14 * Math.sin(t * .09 + .6)); aim.set(now[3] + s * .07 * Math.sin(t * .11 + 2), now[4] + s * .035 * Math.sin(t * .19 + 1), now[5]); cam.fov = nar ? 40 : now[6]; cam.updateProjectionMatrix(); Post.lens(cam); cam.position.copy(eye); cam.lookAt(aim); if (s) cam.rotateZ(.006 * Math.sin(t * .15)); cam.updateMatrixWorld(); _v.set(mix(MAN[0], FIRE[0], now[7]), mix(.9, 1.64, now[7]), mix(MAN[1], -2.05, now[7])).applyMatrix4(cam.matrixWorldInverse); PU.uFoc.value = -_v.z; PU.uC.value.set(.5, .5); snap = false;
     },
+    heat(put) { put(FIRE[0], .82, FIRE[1] + .1, .5, .8); },
     draw(cam) {
       const K = ['uPen', 'uMir', 'uFog', 'uMist', 'uSnow', 'uWet', 'uBase', 'uLit', 'uLi'], old = K.map(k => U[k].value); keep.a = U.uAmb.value.clone(); keep.s = U.uSunC.value.clone(); keep.gl = U.uGl.value; keep.gc = U.uGc.value; keep.e = PU.uExp.value; keep.ap = PU.uAp.value; keep.mx = PU.uMx.value;
       K.forEach(k => { U[k].value = 0; }); U.uSunC.value.setRGB(.34, .17, .07); U.uAmb.value.setRGB(.15, .13, .13); U.uGl.value = GL; U.uGc.value = GC; PU.uExp.value = .95; PU.uAp.value = .0062; PU.uMx.value = .009; win.copy(keep.a);
@@ -153,7 +154,7 @@ c+=vec3(1.,.5,.18)*.035*(1.+exp(-dot(vUv-vec2(.75,.35),vUv-vec2(.75,.35))*9.)*2.
     },
     onShelf() { }, VIEWS, look(i) { view = i; viewT = 1e9; }, busy: false, breath: 0, deep: '#1b100b',
   };
-  let snap = true, stream = null, warmed = false; const aim3 = new Vector3(.2, .55, -.9), roomSky = new Color('#6f6660'), warm2 = new Color(.42, .19, .06), V9 = new Vector3(), aim2 = (q, y) => { const [x, z] = spot(q); return V9.set(x, y, z); };
+  let snap = true, stream = null, warmed = ''; const aim3 = new Vector3(.2, .55, -.9), roomSky = new Color('#6f6660'), warm2 = new Color(.42, .19, .06), V9 = new Vector3(), aim2 = (q, y) => { const [x, z] = spot(q); return V9.set(x, y, z); };
   function pour() { const a = man.held.pot, on = a.visible && man.tilt > .72; stream.visible = on; if (!on) return; const p = V9.set(.281, .066, 0); a.localToWorld(p); const h = Math.max(.02, p.y - TOP - .05); stream.position.set(p.x, p.y - h / 2, p.z); stream.scale.set(1, h, 1); }
   function init() {
     if (scene) return; scene = new THREE.Scene(); fx = new THREE.Scene(); holder = new THREE.Group(); scene.add(holder); hemi = new THREE.HemisphereLight('#6f6660', '#4a3a30', .95); key = new THREE.DirectionalLight('#ffc292', 2.4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -3.4, right: 3.4, top: 2.6, bottom: -2.6, near: .5, far: 18 }); key.shadow.bias = -.0008; key.shadow.normalBias = .02; key.shadow.radius = 5; key.target.position.copy(aim3); scene.add(hemi, key, key.target);

@@ -457,6 +457,9 @@ function World(e, L, R, start = 0) {
       if (ocean) ocean.position.set(cam.x, -.4, T(hx) - 474);
       peaks.position.set(cam.x + 6 - p * 26, Y(hx) - 4, cam.z - mix(330, 235, p)); peaks.scale.set(1, mix(.95, 1.3, p), 1); clouds.visible = p > .93; clouds.position.set(cam.x, Y(total) - 11, cam.z - 235); cloudMat.uniforms.uA.value = sm(.93, .985, p); U.uBase.value = e.snowBase(p); U.uGround.value = Y(hx);
     },
+    level(x) { let y = null, d = 52; for (const o of around(x)) for (const l of o.lakes) { const q = Math.max(0, Math.abs(l.x - x) - l.rx); if (q < d) { d = q; y = l.y; } } if (y === null) for (const o of around(x)) for (const v of o.rivers) { const q = Math.abs(v.x - x); if (q < d && q < 26) { d = q; y = v.y - .1; } } if (ocean && x < S * .8 + 30 && d > 12) y = -.4; return y === null && U.uPud.value > .1 ? Y(x + 2) + .01 : y; },
+    ring(x, z0) { const list = []; for (const o of around(x)) for (const l of o.lakes) if (Math.abs(l.x - x - 4) < l.rx + 16) list.push(l); if (!list.length) return null; const l = list[Math.random() * list.length | 0], a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * .85; return [l.x + Math.cos(a) * r * l.rx, l.z + Math.sin(a) * r * l.rz]; },
+    get above() { return clouds.visible ? cloudMat.uniforms.uA.value : 0; },
     pool(x, z) { const c = chunks.get(Math.floor(x / CW)), d = z - T(x), w = U.uPud.value; if (!c || w < .15) return 0; for (const p of c.pools) { const lv = sm(p[4] * .55, p[4] * .55 + .45, w) * .86; if (Math.hypot((x - p[0]) / p[2], (d - p[1]) / p[3]) < lv) return lv; } return 0; },
     murmur(x) { let m = 0; for (const o of around(x)) if (o.brook) m = Math.max(m, 1 - sm(-4, 24, Math.abs(x - o.x) - o.brook.hl)); return m; },
     near(kind, x) { let d = 1e9; for (const o of around(x)) if (o[kind].length) for (const q of o[kind]) d = Math.min(d, Math.max(0, Math.abs(q.x - x) - (q.rx || 0))); return d; },

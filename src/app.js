@@ -134,7 +134,8 @@ Load.begin(() => {
   $('wgo').onclick = () => { if (Timer.phase !== 'idle' || ritual) return; Journey.go(chosen); lay(); feed(now()); drawMap(); Scene.jump(); changed(); drawWay(); };
   const reconf = c => { clearTimeout(ritual); ritual = 0; Scene.ritual(false); Object.assign(Timer.cfg, c); Timer.reset(); Snd.quiet(true); lay(); drawMap(); Scene.jump(); changed(); };
   const GFX = ['auto', ...Object.keys(TIERS)]; $('gfx').innerHTML = GFX.map(g => `<button id="g-${g}">${g[0].toUpperCase() + g.slice(1)}</button>`).join('');
-  $('gfx').onclick = e => { const b = e.target.closest('button'); if (!b) return; gfx = b.id.slice(2); Scene.quality(gfx); rebuild(); };
+  let soon = 0;
+  $('gfx').onclick = e => { const b = e.target.closest('button'); if (!b) return; gfx = b.id.slice(2); changed(); clearTimeout(soon); soon = setTimeout(() => say('Getting the new picture ready. The walk goes on.'), 700); Scene.change(gfx, () => { clearTimeout(soon); rebuild(); }); };
   $('presets').onclick = e => { const b = e.target.closest('button'), p = b && PRE[[...$('presets').children].indexOf(b)]; if (p) reconf({ focus: p[1], brk: p[2], rounds: p[3] }); };
   $('sTime').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { const k = b.dataset.k; reconf({ [k]: num(Timer.cfg[k] + +b.dataset.d, LIM[k], Timer.cfg[k]) }); } });
   $('hairs').innerHTML = Kit.HAIR.map(([n, c], i) => `<button id="h-${i}" style="--c:${c}" aria-label="${n}" title="${n}"></button>`).join('');

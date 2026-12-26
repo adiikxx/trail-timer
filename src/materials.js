@@ -6,6 +6,7 @@ const U = {
   uGl: uni(Array.from({ length: NG }, () => new Vector4(0, -99, 0, 0))), uGc: uni(Array.from({ length: NG }, () => new Color('#ffa24d'))),
   uLp: uni(new Vector3()), uLd: uni(new Vector3(1, 0, 0)), uLi: uni(0), uAmb: uni(new Color()), uAurora: uni(0), uStar: uni(new Vector4(0, 0, 0, 0)), uNight: uni(0), uShal: uni(new Color()), uDeep: uni(new Color()), uIce: uni(0),
   uRain: uni(0), uPud: uni(0), uLamps: uni(0), uGust: uni(0), uBare: uni(new Vector4(0, 0, 0, 0)),
+  tN3: uni(null), tG0: uni(null), tG1: uni(null), tG2: uni(null), uPom: uni(0), tRip: uni(null), tPla: uni(null), uRip: uni(new Vector4()), uPlaM: uni(new Matrix4()), uPla: uni(new Vector2()),
   uPen: uni(0), uMir: uni(0), tMir: uni(null), uMirM: uni(new Matrix4()), uMirS: uni(new Vector2(1, 1)),
 };
 const G_NOISE = `
@@ -58,11 +59,12 @@ vec3 sway(vec3 p,vec3 k){float g=gust(p.xz);
 `;
 function mat(kind = '', o = {}, x = {}) {
   const has = k => kind.includes(k), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, ...o });
-  m.customProgramCacheKey = () => kind + '|' + (x.key || '');
+  m.customProgramCacheKey = () => kind + '|' + (x.key || '') + (Rich.on ? '|fine' : ''); Rich.keep(m);
   m.onBeforeCompile = s => {
+    const ground = has('ground'), fine = Rich.on && !x.plain, F = fine && !ground && FINE[x.key || (has('leaf') ? 'leaf' : has('sway') ? 'tree' : has('far') ? 'far' : has('bare') ? 'bare' : '')] || {}, own = fine && !ground;
     Object.assign(s.uniforms, U, x.u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-varying vec3 vW;uniform float uT,uWind;${has('ground') ? 'attribute float aD,aSn;attribute vec2 aLn;varying float vD,vSn;varying vec2 vLn;' : ''}${has('sway') ? G_SWAY : ''}${has('leaf') ? 'varying vec3 vGl;varying vec4 vFg;' + G_SKY + G_GLOW : ''}${x.vd || ''}`)
+varying vec3 vW;uniform float uT,uWind;${has('ground') ? 'attribute float aD,aSn;attribute vec2 aLn;varying float vD,vSn;varying vec2 vLn;' : ''}${has('sway') ? G_SWAY : ''}${has('leaf') ? 'varying vec3 vGl;varying vec4 vFg;' + G_SKY + G_GLOW : ''}${own ? 'varying vec3 vRq;' : ''}${x.vd || ''}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
 vec4 w0=vec4(transformed,1.);
 #ifdef USE_INSTANCING
@@ -78,13 +80,17 @@ vec3 sw=sway(w0.xyz,aW.xyz*vec3(.6,.12,4.)*ks);w0.xyz+=sw;
 sw=sw*iM/vec3(dot(iM[0],iM[0]),dot(iM[1],iM[1]),dot(iM[2],iM[2]));
 #endif
 transformed+=sw;` : ''}
-vW=w0.xyz;${has('ground') ? 'vD=aD;vSn=aSn;vLn=aLn;' : ''}${has('leaf') ? 'vGl=glow(vW,inverseTransformDirection(vNormal,viewMatrix));vFg.rgb=fogit(vec3(0.),vW);vFg.a=fogit(vec3(1.),vW).g-vFg.g;' : ''}${x.vm || ''}`);
+vW=w0.xyz;${has('ground') ? 'vD=aD;vSn=aSn;vLn=aLn;' : ''}${has('leaf') ? 'vGl=glow(vW,inverseTransformDirection(vNormal,viewMatrix));vFg.rgb=fogit(vec3(0.),vW);vFg.a=fogit(vec3(1.),vW).g-vFg.g;' : ''}${own ? `vRq=position;
+#ifdef USE_INSTANCING
+vRq=position*length(instanceMatrix[1].xyz)+instanceMatrix[3].xyz*.37;
+#endif
+` : ''}${x.vm || ''}`);
     if (has('sway')) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=wR;');
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vW;uniform float uT,uSnow,uBase,uWet,uHx,uGold;uniform vec3 uPath,uRock;${has('ground') ? 'uniform sampler2D uTk;uniform vec4 uTw;' : ''}${has('ground') ? 'varying float vD,vSn;varying vec2 vLn;' : ''}${has('leaf') ? 'varying vec3 vGl;varying vec4 vFg;' : ''}${G_NOISE}${G_SKY}${G_GLOW}vec3 gN;vec3 gold;${has('ground') ? 'vec2 tn;' : ''}${x.fd || ''}`)
+varying vec3 vW;uniform float uT,uSnow,uBase,uWet,uHx,uGold;uniform vec3 uPath,uRock;${has('ground') ? 'uniform sampler2D uTk;uniform vec4 uTw;' : ''}${has('ground') ? 'varying float vD,vSn;varying vec2 vLn;' : ''}${has('leaf') ? 'varying vec3 vGl;varying vec4 vFg;' : ''}${G_NOISE}${G_SKY}${G_GLOW}vec3 gN;vec3 gold;${has('ground') ? 'vec2 tn;' : ''}${fine ? G_FINE : ''}${fine && ground ? G_LAND : ''}${own ? 'varying vec3 vRq;' : ''}${x.fd || ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 gN=inverseTransformDirection(normalize(vNormal)${has('leaf') || has('ground') ? '' : '*(gl_FrontFacing?1.:-1.)'},viewMatrix);gold=vec3(0.);
-${has('ground') ? `float nz=vn(vW*.9),n2=vn(vW*5.),ad=abs(vD+(nz-.5)*.35);
+${fine && ground ? LAND_TOP : ''}${ground ? `float nz=vn(vW*.9),n2=vn(${fine ? 'gq' : 'vW'}*5.),ad=abs(vD+(nz-.5)*.35);
 float pathM=1.-smoothstep(.5,.95,ad),stp=smoothstep(.80,.62,gN.y+(nz-.5)*.16);
 vec3 bare=mix(diffuseColor.rgb*(.82+.36*n2),uRock*(.6+.7*vn(vW*vec3(.7,2.6,.7))),stp);
 float sa=max(0.,-vSn),v0=max(0.,vSn),sn=clamp(v0+uSnow*1.3-stp*.85-(nz-.5)*.7*(1.-v0)*(1.-uSnow),0.,1.);sn=smoothstep(.25,.75,sn);
@@ -98,13 +104,14 @@ snowC=mix(snowC,vec3(.27,.43,.60),tk.x*.86)+tk.y*.05;float damp=max(sa,uWet*.7);
 diffuseColor.rgb=mix(bare*(1.-.42*uWet),snowC,sn);
 float sp=step(.988,h31(floor(vW*26.)))*sn*smoothstep(30.,8.,distance(vW,cameraPosition));gold+=uSunC*sp*.55*step(.3,fract(uT*.21+h31(floor(vW*26.)+3.)));
 float line=exp(-vD*vD*330.)*1.5+exp(-vD*vD*5.7)*.24;
-float fade=exp((vW.x-uHx)*.012);float ln=line*walked*(.4+.6*fade)*(.86+.14*sin(vW.x*.8-uT*1.6));diffuseColor.rgb*=1.-.8*min(1.,ln);gold+=vec3(1.,.56,.11)*ln*uGold;` : has('bare') ? '' : `float sn=smoothstep(${has('sway') ? '.60,.98' : '.34,.72'},gN.y+(vn(vW*${has('sway') ? '2.3' : '3.1'})-.5)*${has('sway') ? '.55' : '.42'})*clamp(max(uBase,uSnow),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.25*uWet),vec3(.82,.91,.97),sn);`}${x.fc || ''}`)
+float fade=exp((vW.x-uHx)*.012);float ln=line*walked*(.4+.6*fade)*(.86+.14*sin(vW.x*.8-uT*1.6));diffuseColor.rgb*=1.-.8*min(1.,ln);gold+=vec3(1.,.56,.11)*ln*uGold;` : has('bare') ? '' : `float sn=smoothstep(${has('sway') ? '.60,.98' : '.34,.72'},gN.y+(vn(vW*${has('sway') ? '2.3' : '3.1'})-.5)*${has('sway') ? '.55' : '.42'})*clamp(max(uBase,uSnow),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.25*uWet),vec3(.82,.91,.97),sn);`}${fine && ground ? LAND_TONE : ''}${x.fc || ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-${has('ground') ? 'normal=normalize(normal-(viewMatrix*vec4(0.,0.,dg,0.)).xyz+(viewMatrix*vec4(tn.x,0.,tn.y,0.)).xyz);' : ''}${x.fn || ''}`)
+${has('ground') ? 'normal=normalize(normal-(viewMatrix*vec4(0.,0.,dg,0.)).xyz+(viewMatrix*vec4(tn.x,0.,tn.y,0.)).xyz);' : ''}${fine && ground ? LAND_FORM + '{vec3 a=dFdx(normal),b=dFdy(normal);roughnessFactor=sqrt(min(1.,rgh*rgh+min(.5*(dot(a,a)+dot(b,b)),.35)));}' : ''}${x.fn || ''}${F.fn || ''}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
-gl_FragColor.rgb+=diffuseColor.rgb*${has('leaf') ? 'vGl' : 'glow(vW,gN)'}+gold;${x.fe || ''}
+gl_FragColor.rgb+=diffuseColor.rgb*${has('leaf') ? 'vGl' : 'glow(vW,gN)'}+gold;${fine && ground ? LAND_GLOW : ''}${x.fe || ''}${F.fe || ''}
 ${has('leaf') ? 'gl_FragColor.rgb+=diffuseColor.rgb*uSunC*pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.)*.5;' : ''}
 ${has('far') ? `vec3 fd=normalize(vW-cameraPosition);gl_FragColor.rgb=mix(gl_FragColor.rgb,skyc(normalize(vec3(fd.x,abs(fd.y)*.5+.02,fd.z))),clamp(mix(.97,.24,smoothstep(-6.,58.,vW.y-uGround))+uMist*.45,0.,1.));` : has('leaf') ? 'gl_FragColor.rgb=gl_FragColor.rgb*vFg.a+vFg.rgb;' : 'gl_FragColor.rgb=fogit(gl_FragColor.rgb,vW);'}`);
+    if (fine) f = f.replace('#include <lights_fragment_begin>', SUNNY(THREE.ShaderChunk.lights_fragment_begin)).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=cav;');
     if (has('leaf')) f = f.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     s.fragmentShader = f;
   };
@@ -153,15 +160,36 @@ void main(){float a=.93+.07*sin(uT*3.1+vW.x*2.);vec3 c=mix(vec3(.42,.50,.52)*uAm
 const waterMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, side: THREE.DoubleSide,
   vertexShader: `attribute float aDp;varying float vDp;varying vec3 vW;void main(){vDp=aDp;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `varying float vDp;varying vec3 vW;uniform float uT,uWind,uIce;uniform vec3 uAmb,uShal,uDeep;${G_NOISE}${G_SKY}${G_GLOW}${G_RING}${G_MIRROR}
+#ifdef RICH
+${G_WAVE}
+#endif
 void main(){vec3 v=normalize(cameraPosition-vW);float far=clamp(length(cameraPosition-vW)/90.,0.,1.);
 vec2 q=vW.xz;float t=uT*.55;
 float a=vn(vec3(q*.55+vec2(t,.3*t),t*.7)),b=vn(vec3(q*1.6-vec2(.5*t,t),t)),c=vn(vec3(q*vec2(.12,.3)+t*.12,1.));
-float amp=(uIce>.5?.02:.16+.14*uWind)*(1.-.6*far);vec3 n=normalize(vec3((a-.5)*amp*2.+(b-.5)*amp,1.,(b-.5)*amp*2.+(c-.5)*amp));if(uRain>.02&&uIce<.5&&far<.5){vec2 rg=rings(q)*.5*(1.-2.*far);n=normalize(n+vec3(rg.x,0.,rg.y));}
+float amp=(uIce>.5?.02:.16+.14*uWind)*(1.-.6*far);vec3 n=normalize(vec3((a-.5)*amp*2.+(b-.5)*amp,1.,(b-.5)*amp*2.+(c-.5)*amp));
+#ifdef RICH
+vec3 wv=uIce<.5?waves(q):vec3(0.);if(uRain>.02&&uIce<.5&&far<.5)wv.xy+=rings(q)*.5*(1.-2.*far)*(1.-wv.z);n=normalize(n-vec3(wv.x,0.,wv.y));
+#else
+if(uRain>.02&&uIce<.5&&far<.5){vec2 rg=rings(q)*.5*(1.-2.*far);n=normalize(n+vec3(rg.x,0.,rg.y));}
+#endif
+
 float fr=.05+.95*pow(1.-max(dot(n,v),0.),4.);vec3 r=reflect(-v,n);r.y=abs(r.y);
 vec3 body=mix(uShal,uDeep,1.-exp(-max(vDp,0.)*.55))*uAmb;
 if(uIce>.5){float cr=smoothstep(.035,.0,abs(vn(vec3(q*.35,4.))-.5))+smoothstep(.02,.0,abs(vn(vec3(q*.9,9.))-.5))*.6;body=mix(body,vec3(.85,.95,1.)*uAmb,clamp(cr*.45+smoothstep(.45,.8,vn(vec3(q*.25,2.)))*.75,0.,1.));fr*=.55;}
-vec4 mr=vec4(0.);if(uMir>=1.){vec3 nm=still(n,uIce>.5?.8:.20);mr=mirror(vW,reflect(-v,nm));r=reflect(-v,still(n,.6));r.y=abs(r.y);fr=(uIce>.5?.6:1.)*(.09+.91*pow(1.-max(dot(nm,v),0.),3.2));}vec3 col=mix(body,mix(skyc(r),mr.rgb,mr.a),fr);
+vec4 mr=vec4(0.),db=vec4(0.);
+#ifdef RICH
+db=twin(vW,still(n,uIce>.5?.5:.30),.5);
+#endif
+if(uMir>=1.){vec3 nm=still(n,uIce>.5?.8:.20);if(db.a<.99){mr=mirror(vW,reflect(-v,nm));mr.a*=1.-db.a;}r=reflect(-v,still(n,.6));r.y=abs(r.y);fr=(uIce>.5?.6:1.)*(.09+.91*pow(1.-max(dot(nm,v),0.),3.2));}vec3 sk=skyc(r);
+#ifdef RICH
+{sk=mix(sk,db.rgb,db.a);if(db.a>0.)fr=max(fr,(uIce>.5?.6:1.)*(.09+.91*pow(1.-max(dot(still(n,.2),v),0.),3.2)));}
+#endif
+vec3 col=mix(body,mix(sk,mr.rgb,mr.a),fr);
 col+=uSunC*pow(max(dot(r,uSun),0.),uIce>.5?90.:160.)*2.2;
+#ifdef RICH
+{float g=dot(wv.xy,vec2(.45,.9))*wv.z;col*=1.+clamp(g*2.,-.35,.7);}
+#endif
+
 for(int i=0;i<${NG};i++){vec3 l=normalize(uGl[i].xyz-vW);col+=uGc[i]*uGl[i].w*pow(max(dot(r,l),0.),70.)*.35;}
 float w1=sin(vDp*2.6+uT*.55+a*3.);float foam=(1.-uIce)*(smoothstep(.42,.0,vDp+(b-.5)*.35)+smoothstep(.93,1.,w1)*smoothstep(1.9,.2,vDp)*.55);
 col=mix(col,vec3(.95,.98,1.)*(uAmb*.9+.05),clamp(foam,0.,.85));
@@ -169,9 +197,18 @@ gl_FragColor=vec4(fogit(col,vW),smoothstep(-.02,.16,vDp));}` });
 const brookMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, side: THREE.DoubleSide,
   vertexShader: `attribute float aDp;attribute vec4 aFl;attribute vec2 aTg;varying float vDp;varying vec4 vF;varying vec2 vT;varying vec3 vW;void main(){vDp=aDp;vF=aFl;vT=aTg;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `varying float vDp;varying vec4 vF;varying vec2 vT;varying vec3 vW;uniform float uT,uIce;uniform vec3 uAmb,uShal,uDeep;${G_NOISE}${G_SKY}${G_GLOW}${G_RING}${G_MIRROR}
+#ifdef RICH
+${G_WAVE}
+#endif
 void main(){vec3 v=normalize(cameraPosition-vW);float far=clamp(length(cameraPosition-vW)/60.,0.,1.),t=uT,s=vF.x,k=clamp(vF.z*2.4,0.,1.),fo=vF.w;vec2 T=normalize(vT),N=vec2(-T.y,T.x);
 float w=vF.y+.16*sin(s*.7),a=vn(vec3(s*1.15-t*1.15,w*2.6,t*.3)),b=vn(vec3(s*2.6-t*2.5,w*5.2,t*.5)),c=vn(vec3(s*4.2-t*6.4,w*7.,t*.9)),e=vn(vec3(s*1.7-t*1.7+9.,w*3.7,t*.35));
-float am=(.34+.5*k)*(1.-.7*far),da=(a-.5)*1.1+(b-.5)*.8+(c-.5)*k*1.6,dc=(e-.5)*1.3+(b-.5)*.5;vec3 n=normalize(vec3(T.x*da*am+N.x*dc*am,1.,T.y*da*am+N.y*dc*am));if(uRain>.02&&far<.5){vec2 rg=rings(vW.xz)*.45*(1.-2.*far);n=normalize(n+vec3(rg.x,0.,rg.y));}
+float am=(.34+.5*k)*(1.-.7*far),da=(a-.5)*1.1+(b-.5)*.8+(c-.5)*k*1.6,dc=(e-.5)*1.3+(b-.5)*.5;vec3 n=normalize(vec3(T.x*da*am+N.x*dc*am,1.,T.y*da*am+N.y*dc*am));
+#ifdef RICH
+{vec3 wv=waves(vW.xz);if(uRain>.02&&far<.5)wv.xy+=rings(vW.xz)*.45*(1.-2.*far)*(1.-wv.z);n=normalize(n-vec3(wv.x,0.,wv.y));}
+#else
+if(uRain>.02&&far<.5){vec2 rg=rings(vW.xz)*.45*(1.-2.*far);n=normalize(n+vec3(rg.x,0.,rg.y));}
+#endif
+
 float fr=.04+.9*pow(1.-max(dot(n,v),0.),4.);vec3 r=reflect(-v,n);r.y=abs(r.y);vec4 mr=mirror(vW,reflect(-v,still(n,.4)));vec3 col=mix(mix(uShal,uDeep,1.-exp(-max(vDp,0.)*2.1))*uAmb*.8,mix(skyc(r),mr.rgb,mr.a),fr);col+=uSunC*pow(max(dot(r,uSun),0.),120.)*2.4;
 for(int i=0;i<${NG};i++){vec3 l=normalize(uGl[i].xyz-vW);col+=uGc[i]*uGl[i].w*pow(max(dot(r,l),0.),60.)*.35;}
 float st=smoothstep(.5,.85,a*.55+b*.45+c*.3*k),f=clamp(fo*1.3*smoothstep(.34,.72,b*.6+c*.5)+k*.6*st+smoothstep(.12,.0,vDp+(b-.5)*.12)*.55,0.,.92);
@@ -180,10 +217,27 @@ gl_FragColor=vec4(fogit(col,vW),smoothstep(-.015,.07,vDp)*clamp(.62+fr+f+rim+vDp
 const puddleMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   vertexShader: `attribute vec4 aPd;varying vec4 vP;varying vec3 vW;void main(){vP=aPd;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `varying vec4 vP;varying vec3 vW;uniform float uT,uWind,uPud,uSnow;uniform vec3 uAmb,uPath;${G_NOISE}${G_SKY}${G_GLOW}${G_RING}${G_MIRROR}
+#ifdef RICH
+${G_WAVE}
+#endif
 void main(){float D=length(cameraPosition-vW),n=(vn(vec3(vW.xz*vec2(2.2,3.4),vP.w))-.5)*.62+(vn(vec3(vW.xz*7.,vP.w))-.5)*.2,q=length(vP.xy)+n,lv=smoothstep(vP.z*.55,vP.z*.55+.45,uPud)*.86*(1.-smoothstep(.1,.35,uSnow));
-if(lv<.03||q>lv+.22)discard;float in0=smoothstep(lv+.012,lv-.028,q),rim=smoothstep(lv+.22,lv,q);vec3 v=(cameraPosition-vW)/D;vec2 w=vec2(vn(vec3(vW.xz*5.-uT*vec2(1.6,.5),uT*.8)),vn(vec3(vW.zx*5.+uT*.7,uT*.8)))-.5;w*=.05+.1*uWind;if(uRain>.02&&D<34.)w+=rings(vW.xz*1.25)*.5*smoothstep(34.,14.,D);
-vec3 nn=normalize(vec3(w.x,1.,w.y)),r=reflect(-v,nn);r.y=abs(r.y);vec4 mr=in0>.02?mirror(vW,reflect(-v,still(nn,.6))):vec4(0.);float dp=smoothstep(lv,lv-.5,q),fr=.12+.88*pow(1.-max(dot(nn,v),0.),3.2);vec3 mud=uPath*uAmb*mix(.42,.2,dp),c=mix(mud,mix(skyc(r)*.92,mr.rgb,mr.a),fr)+uSunC*pow(max(dot(r,uSun),0.),220.)*2.6;
+if(lv<.03||q>lv+.22)discard;float in0=smoothstep(lv+.012,lv-.028,q),rim=smoothstep(lv+.22,lv,q);vec3 v=(cameraPosition-vW)/D;vec2 w=vec2(vn(vec3(vW.xz*5.-uT*vec2(1.6,.5),uT*.8)),vn(vec3(vW.zx*5.+uT*.7,uT*.8)))-.5;w*=.05+.1*uWind;
+#ifdef RICH
+vec3 wv=waves(vW.xz);w-=wv.xy*1.15/(1.+1.6*length(wv.xy));if(uRain>.02&&D<34.)w+=rings(vW.xz*1.25)*.5*smoothstep(34.,14.,D)*(1.-wv.z);
+#else
+if(uRain>.02&&D<34.)w+=rings(vW.xz*1.25)*.5*smoothstep(34.,14.,D);
+#endif
+
+vec3 nn=normalize(vec3(w.x,1.,w.y)),r=reflect(-v,nn);r.y=abs(r.y);vec4 mr=in0>.02?mirror(vW,reflect(-v,still(nn,.6))):vec4(0.);float dp=smoothstep(lv,lv-.5,q),fr=.12+.88*pow(1.-max(dot(nn,v),0.),3.2);vec3 sk=skyc(r)*.92;
+#ifdef RICH
+{vec4 db=twin(vW,still(nn,.5),.9);sk=mix(sk,db.rgb,db.a);}
+#endif
+vec3 mud=uPath*uAmb*mix(.42,.2,dp),c=mix(mud,mix(sk,mr.rgb,mr.a),fr)+uSunC*pow(max(dot(r,uSun),0.),220.)*2.6;
 for(int i=0;i<${NG};i++){vec3 l=normalize(uGl[i].xyz-vW);c+=uGc[i]*uGl[i].w*pow(max(dot(r,l),0.),60.)*.3;}
+
+#ifdef RICH
+{float g=dot(wv.xy,vec2(.45,.9));g/=1.+2.2*abs(g);c*=1.+clamp(g*1.7,-.26,.5);c+=skyc(vec3(0.,.5,-1.))*max(g-.07,0.)*.75;}
+#endif
 c+=skyc(vec3(0.,.4,-1.))*.35*smoothstep(.03,.0,abs(q-lv+.045));c=mix(uPath*uAmb*.3,c,in0);gl_FragColor=vec4(fogit(c,vW),max(in0*.96,rim*.5));}` });
 const skyMat = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, vertexShader: V_WORLD,
   fragmentShader: `varying vec3 vW;varying vec2 vUv;varying vec3 vL;uniform float uT,uAurora,uNight;uniform vec4 uStar;${G_NOISE}${G_SKY}
@@ -204,3 +258,4 @@ float l=clamp(dot(n,normalize(uSun+vec3(0.,.3,0.)))*.62+.42,0.,1.);vec3 c=mix(uA
 c=mix(c,skyc(normalize(vec3(vW.x-cameraPosition.x,6.,vW.z-cameraPosition.z))),smoothstep(130.,430.,D)*.7);gl_FragColor=vec4(c,uA*smoothstep(22.,60.,D)*smoothstep(2.,7.,h+D*.02));}` });
 const flagMat = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide, vertexShader: `varying vec3 vW;varying float s;uniform float uT,uWind;void main(){vec3 p=position;float k=p.x*(.12+.1*uWind);p.z+=sin(p.x*5.-uT*5.)*k;p.y+=sin(p.x*3.-uT*3.4)*k*.5;s=cos(p.x*5.-uT*5.)*.2;vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `varying vec3 vW;varying float s;uniform vec3 uAmb;${G_NOISE}${G_SKY}${G_GLOW}void main(){vec3 b=vec3(.85,.16,.08);gl_FragColor=vec4(fogit(b*(uAmb*(1.+s)+glow(vW,vec3(0.,.3,1.))),vW),1.);}` });
+[plantMat, waterMat, brookMat, puddleMat].forEach(Rich.keep);

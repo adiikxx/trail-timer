@@ -17,7 +17,7 @@ float in1=smoothstep(.006,-.009,d),rim=exp(-pow((d-.012)/.011,2.));gl_FragColor=
   const frac = v => v - Math.floor(v), add = (kind, side, x, z, yaw) => { if (queue.length > MOST) queue.splice(0, 200); queue.push([kind, side, x, z, yaw]); };
   function band(R3, a, b) { const n = rt.width, p = Math.floor(frac(a / W) * n), w = Math.min(n, Math.ceil((b - a) / W * n) + 1), first = Math.min(w, n - p); for (const [x, l] of [[p, first], [0, w - first]]) if (l > 0) { rt.scissor.set(x, 0, l, rt.height); R3.setRenderTarget(rt); R3.clear(true, false, false); } rt.scissor.set(0, 0, n, rt.height); }
   return {
-    BOOT, PAW, HOOF, add,
+    BOOT, PAW, HOOF, add(kind, side, x, z, yaw) { add(kind, side, x, z, yaw); if (Q.rip && Scene.world.pool(x, z)) Water.drop(x, z, kind === PAW ? .07 : .1, kind === PAW ? .018 : .028); },
     reset(x, w, dog) {
       queue.length = 0; wipe = true; luck = rng(Math.round(x * 7) + 5); const T = w.T, yaw = q => Math.PI / 2 - Math.atan((T(q + .3) - T(q - .3)) / .6);
       for (let q = Math.floor((x - BACK) / STRIDE) * STRIDE, i = 0; q < x - .4; q += STRIDE / 2, i++) { const s = i % 2 ? 1 : -1, a = yaw(q); add(BOOT, s, q + (luck() - .5) * .05, T(q) - s * .085 + (luck() - .5) * .02, a + s * .1); }

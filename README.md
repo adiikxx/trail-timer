@@ -74,7 +74,21 @@ You can also drag the small trail bar under the clock, like the bar of a video.
 
 The timer needs WebGL 2. It picks a quality level by itself and lowers it when the computer gets slow. You can set Low, Medium, High or Ultra yourself under Session. Ultra gives every view the rich light of cinematic mode and denser grass, without the black bars and film shots. Ultra and cinematic mode need the most power, so a computer with a separate graphics card shows them best.
 
-![The hiker and the dog in deep green grass, on the Ultra level](docs/pictures/v7-ultra.jpg)
+Ultra and cinematic mode also have these effects:
+
+- **Surfaces.** Stones in the path and drifts in the snow have real depth (parallax occlusion mapping), with normal maps, roughness maps and procedural noise on wood, stone, plaster, wool and fur. Corners get soft shade from ambient occlusion.
+- **Light.** The sun shines through leaves, skin and snow (translucency and subsurface scattering), edges catch a fine rim light, and rays fall between the trees.
+- **Water.** Lakes and rivers show a true mirror image. Rain, footsteps, paws and fish make rings that spread and meet.
+- **Air.** Fog lies in banks over the ground, smoke and steam have volume and shade, and hot air shimmers over fires, chimneys and the canyon.
+- **Camera.** Riders, trains and quick camera moves get a short motion blur, each object on its own, while the hiker stays sharp. Lamps, windows and flames glow at night.
+
+With reduced motion switched on in the system, the motion blur and the shimmer stay off.
+
+![A red barn between autumn trees in evening fog, on the Ultra level](docs/pictures/v10-barn.jpg)
+
+| Rain rings in the puddles | Evening above the clouds |
+| --- | --- |
+| ![The hiker and the dog walk past puddles with rings from the rain](docs/pictures/v10-rain.jpg) | ![A tent and a campfire on a summit above a sea of clouds](docs/pictures/v10-fire.jpg) |
 
 ## Privacy
 
@@ -86,6 +100,7 @@ Every version is kept as a ready file and as source code.
 
 | Version | Ready file | Source code | What changed |
 | --- | --- | --- | --- |
+| 10 | [trail-timer.html](releases/version-10/trail-timer.html) | tag `v10.0.0` | New effects on the Ultra level |
 | 9 | [trail-timer.html](releases/version-9/trail-timer.html) | tag `v9.0.0` | Notes in the colours of each region |
 | 8 | [trail-timer.html](releases/version-8/trail-timer.html) | tag `v8.0.0` | The loading screen |
 | 7 | [trail-timer.html](releases/version-7/trail-timer.html) | tag `v7.0.0` | The Ultra graphics level |
@@ -133,6 +148,7 @@ python3 src/page/build.py trail-timer.html site
 | `notes.js`, `week.js`, `pack.js` | Sticky notes, the look back, saving and loading a file |
 | `world.js`, `regions.js`, `flora.js`, `houses.js` | Landscape, regions, plants, houses |
 | `rail.js`, `tracks.js` | The viaduct and the train, footprints |
+| `rich.js`, `water.js` | The Ultra surfaces, the ripples and the mirror images |
 | `scene.js`, `room.js`, `decor.js`, `shelf.js`, `post.js`, `materials.js` | Weather, events, the rooms, souvenirs, lens and light |
 | `director.js` | The camera |
 | `body.js`, `rig.js`, `motion.js`, `sculpt.js` | The hiker and how they move |

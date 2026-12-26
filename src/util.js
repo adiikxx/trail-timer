@@ -7,10 +7,10 @@ const TIERS = {
   high: { px: 3.8, taps: 72, shadow: 4096, ao: 1, rays: 1, grass: 2, people: 12, still: 60 },
   ultra: { px: 3.8, taps: 72, shadow: 4096, ao: 1, rays: 1, grass: 3.2, people: 12, still: 60 },
 }, FILM = {
-  none: { ss: 1, vol: 0, mir: 0, gi: 0, pen: 0 },
+  none: { ss: 1, vol: 0, mir: 0, gi: 0, pen: 0, pom: 0, pla: 0, rip: 0, blur: 0, lens: 0, fog: 0, emit: 0 },
   low: {},
-  medium: { px: 2.3, taps: 56, shadow: 4096, ao: 1, rays: 1, vol: 14, mir: 26 },
-  high: { px: 5, ss: 1.5, taps: 96, rays: 1, ao: 1, gi: 1, vol: 26, mir: 40, pen: 1 },
+  medium: { px: 2.3, taps: 56, shadow: 4096, ao: 1, rays: 1, vol: 14, mir: 26, pom: 12, rip: 1, blur: 8, lens: 1, fog: 1, emit: 1 },
+  high: { px: 5, ss: 1.5, taps: 96, rays: 1, ao: 1, gi: 1, vol: 26, mir: 40, pen: 1, pom: 26, pla: 1, rip: 1, blur: 14, lens: 1, fog: 1, emit: 1 },
 }, Q = { tier: 'medium', ...FILM.none, ...TIERS.medium };
 const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const sm = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); };

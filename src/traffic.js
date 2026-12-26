@@ -49,7 +49,7 @@ const Traffic = (() => {
   const have = k => stock[k].length;
   function take(kind) { const a = stock[kind], i = Math.max(0, a.findIndex(f => !f.used)), f = a.splice(i, 1)[0]; out.push(f); f.used = true; f.ready = 9; return f; }
   function put(f) { f.root.removeFromParent(); f.glow[3] = 0; if (f.glow2) f.glow2[3] = 0; out.splice(out.indexOf(f), 1); stock[f.kind].push(f); }
-  function dip() { for (const k in stock) for (const f of stock[k]) if (f.ready < 3) { if (!f.ready) { f.root.position.set(H.x + 2, W.Y(H.x) - 5, W.T(H.x) - 2); scene.add(f.root); } if (++f.ready === 3) f.root.removeFromParent(); } }
+  function dip() { for (const k in stock) for (const f of stock[k]) if (f.ready >= 0 && f.ready < 4) { if (!f.ready) { f.ready = -1; const go = () => { if (f.ready < 0) f.ready = 1; }; api.ahead(f.root).then(go, go); continue; } if (f.ready === 1) { f.root.position.set(H.x + 2, W.Y(H.x) - 5, W.T(H.x) - 2); scene.add(f.root); } if (++f.ready === 4) f.root.removeFromParent(); } }
 
   const fr = new THREE.Frustum(), pm = new Matrix4(), ball = new THREE.Sphere();
   const seen = (x, d, r) => { ball.center.set(x, W.Y(x) + 1, W.T(x) + d); ball.radius = r; return fr.intersectsSphere(ball); };
@@ -278,7 +278,7 @@ const Traffic = (() => {
     begin(plain({ n, dir, pace: range(1.08, 1.24), x: H.x - dir * (far + 1), join: [x, z], text: n > 1 ? `${['', 'Two', 'Three'][n - 1]} hikers come over to your fire` : 'A hiker comes over to your fire' })); return true;
   }
   function host(x, z, far) {
-    if (!W || camp() || list.length > 1) return false; const n = free(crowd()), side = x > H.x ? 1 : -1; if (n < 1 || far && (seen(x, -4.9, 4) || Math.abs(x - H.x) < 12)) return false; R = rng(++seed);
+    if (!W || camp() || list.length > 1) return false; H.x = hk.x; const n = free(crowd()), side = x > H.x ? 1 : -1; if (n < 1 || far && (seen(x, -4.9, 4) || Math.abs(x - H.x) < 12)) return false; R = rng(++seed);
     const E = begin(plain({ n, dir: Math.random() < .5 ? 1 : -1, pace: range(1.05, 1.2), x, join: [x, z] })); E.hosts = true; E.who.forEach((f, i) => { const s = seatOf(i), k = feet.indexOf(f); if (k >= 0) feet.splice(k, 1); f.dir = -side; f.x = x + s[0]; f.d = z + s[1] - W.T(f.x); f.yaw = f.turn; f.st = 2; f.sat = some(12, 40); f.low = 1; f.v = 0; f.pose = 'sit'; f.o.reset(); for (let q = 0; q < 3; q++) show(E, f, .1); }); return true;
   }
   const along = c => c.kind === 'group';
@@ -299,10 +299,11 @@ const Traffic = (() => {
   }
 
   const cast = [], lamps = [], api = {
+    ahead: () => Promise.resolve(), spares: () => Object.values(stock).flatMap(a => a.map(f => f.root)),
     kinds, SEATS, invite, host, edge, get lift() { return lifted(); }, farewell(E) { const f = E.who[0]; f.men[0].hi = 0; reply = -9; hello(f.men[0], f, true); }, near: null, get camp() { return camp(); }, get hearth() { const E = camp(); return E && E.who.some(f => f.st > 0 && f.st < 4) ? E.at : null; }, hold: false, get alone() { return !list.length && !asked.length; },
     init(o) { ({ scene, cam, say, snd } = o); },
-    world(w) {
-      api.clear(); W = w; rivers = []; for (let x = w.start - 90; x < Math.min(w.total, w.start + w.R * w.L) + 90; x += 20) { const a = w.river(x), r = w.river(x + 1) < a ? x + a : x - a; if (a < 80 && !rivers.some(q => Math.abs(q - r) < 1)) rivers.push(r); }
+    world(w, h, t0, l) {
+      api.clear(); W = w; hk = h; T0 = t0; lv = l; rivers = []; for (let x = w.start - 90; x < Math.min(w.total, w.start + w.R * w.L) + 90; x += 20) { const a = w.river(x), r = w.river(x + 1) < a ? x + a : x - a; if (a < 80 && !rivers.some(q => Math.abs(q - r) < 1)) rivers.push(r); }
       S.ground = SH.ground = SV.ground = w.walk; was = null; calm = some(25, 60); H.x = 0;
       if (env !== w.e.id || tier !== Q.tier) { for (const k in stock) { stock[k].forEach(drop); stock[k].length = 0; } env = w.e.id; tier = Q.tier; plan = null; }
       const t = performance.now(); for (let k = missing(); k && performance.now() - t + (cost[k] || 45) < 230; k = missing()) make(k);

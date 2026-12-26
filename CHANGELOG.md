@@ -1,6 +1,35 @@
 # Changelog
 
-Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, and versions 7 to 9 on 24 December 2026. The newest one comes first.
+Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, versions 7 to 9 on 24 December and version 10 on 26 December 2026. The newest one comes first.
+
+## 10.0.0
+
+**Ultra graphics**
+
+These effects belong to the Ultra level and cinematic mode. Low, Medium and High look as before.
+
+- Parallax occlusion mapping: stones in the path and drifts in the snow have real depth and cast small shadows.
+- Normal maps, roughness maps and procedural noise on the ground, wood, stone, plaster, wool and fur.
+- Leaf translucency and subsurface scattering: light shines through leaves, skin and snow.
+- A fine rim light on edges that turn away from the camera.
+- Finer ambient occlusion in the gaps between stones, boards and tufts.
+- Planar reflections: lakes and rivers show a true mirror image of what stands around them.
+- Ripple simulation: rain, footsteps, paws, hooves and fish make rings that spread and meet.
+- Volumetric fog in banks over the ground, with light rays between the trees.
+- Volumetric smoke from chimneys, campfires and the steam train, lit by the sun.
+- Heat haze over fires, chimneys, the train and the canyon.
+- Motion blur for each moving object and for quick camera moves. The hiker stays sharp.
+- A glow around lamps, windows and flames at night.
+- Ultra still steps down by itself when the computer gets slow, and the new effects step down with it.
+- With reduced motion switched on in the system, motion blur and heat haze stay off.
+- Ultra and cinematic mode follow fast screens. On a 100 or 144 Hz screen they show a new picture with every refresh, as long as the computer keeps up.
+- The levels prepare themselves in small steps, so the picture keeps moving while you switch.
+
+**Fixes**
+
+- The timer starts again when the page is reloaded during a break at the campfire. Before, it could stop on the loading screen.
+- The picture stays sharp in Firefox. Before, it could get softer on fast screens although the computer had power to spare.
+- The first rider or carriage of a walk no longer makes the picture stop for a moment.
 
 ## 9.0.0
 
