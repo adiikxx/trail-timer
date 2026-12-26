@@ -21,6 +21,7 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 - **Focus and breaks.** 50 minutes of focus, 10 minutes of break and 3 rounds by default. All three can be changed under Session.
 - **One long journey.** Nine regions, from a snowy valley and a sea coast to cherry orchards, red rock and the northern lights. You continue where you stopped last time.
 - **Your own hiker.** Choose female or male, the skin tone and the hair. Every region hides one small thing to find, such as a scarf, a feather or a walking stick, and the hiker can wear it.
+- **Your own dog.** Choose a Bernese, a Labrador, a golden retriever, a border collie, a husky or a terrier, a coat, and a scarf, a harness or a collar in your colour. Give the dog a name, and the trail uses it.
 - **Real breaks.** The hiker rests in a house with a fire, the dog and a hot drink: tea, cocoa or coffee. Every region has its own house and its own room, and a souvenir from every region you visited stands on the shelf. A soft light helps you breathe slowly.
 - **A goal for every hike.** You name it before you set off, and it stays with you on the way.
 - **Sticky notes.** Tasks and thoughts have a place at the bottom left, in handwriting, with bullet points, tick boxes, bold, italic and a highlighter. Their colour suits the region you are in, such as blue in the snow or pink under the cherry trees, and you can pick another one for each note. The key N catches a thought while you walk and keeps it for the break. A switch under Session turns the notes on or off.
@@ -30,13 +31,19 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 - **Cinematic mode.** A wide picture with black bars, film shots, reflections in the water, light beams between the trees and softer shadows. It steps down by itself when the computer gets slow.
 - **Sound.** Steps, wind, water, birds and the fire are made live in the browser. There are no audio files. A mixer sets how loud each part is.
 - **A calm screen.** The controls fade away while you work, and the clock shows only the minutes until the last one begins.
-- **Take it along.** Save your journey, journal, hiker and notes to a file, and load it on another computer.
+- **Take it along.** Save your journey, journal, hiker, dog and notes to a file, and load it on another computer.
 - **A first walk while it loads.** The loading screen is a small paper landscape at sunrise, in the colours of the region you are in. The hiker and the dog are already on their way.
 - **Your real sky, if you like.** A switch under Session matches the light in the scene to the time of day where you are.
 
 | Sticky notes in the colour of the place | A train at night |
 | --- | --- |
 | ![A blue note in the snow, a sea green one at the coast, a pink one under cherry trees and a lilac one on the moor](docs/pictures/v9-notes.jpg) | ![A lit train on a viaduct above a snowy valley](docs/pictures/v6-train.jpg) |
+
+![A Bernese, a Labrador with a grey muzzle, a golden retriever, a blue merle collie, a husky and a terrier walk beside the hiker](docs/pictures/v11-dogs.jpg)
+
+| Your dog, in the Hiker panel |
+| --- |
+| ![The hiker with a black Labrador in an orange harness, and the panel with breeds, coats and colours](docs/pictures/v11-dog.jpg) |
 
 | Company at the campfire | A lift from a rider |
 | --- | --- |
@@ -92,7 +99,7 @@ With reduced motion switched on in the system, the motion blur and the shimmer s
 
 ## Privacy
 
-Your settings, hiker, goals, notes, journey and journal stay in your own browser. The timer has no server and no tracking, and the offline file sends nothing anywhere. The online page comes from GitHub Pages and loads nothing from other places. This also means that two computers, or two browsers, each keep their own journey. To move it, open Journey, save it to a file and load that file on the other computer. The file holds your notes and postcards, so share it only with people who may read them.
+Your settings, hiker, dog, goals, notes, journey and journal stay in your own browser. The timer has no server and no tracking, and the offline file sends nothing anywhere. The online page comes from GitHub Pages and loads nothing from other places. This also means that two computers, or two browsers, each keep their own journey. To move it, open Journey, save it to a file and load that file on the other computer. The file holds your notes and postcards, so share it only with people who may read them.
 
 ## Versions
 
@@ -100,6 +107,7 @@ Every version is kept as a ready file and as source code.
 
 | Version | Ready file | Source code | What changed |
 | --- | --- | --- | --- |
+| 11 | [trail-timer.html](releases/version-11/trail-timer.html) | tag `v11.0.0` | Your own dog, with a name, and the full rate of fast screens on Ultra |
 | 10 | [trail-timer.html](releases/version-10/trail-timer.html) | tag `v10.0.0` | New effects on the Ultra level |
 | 9 | [trail-timer.html](releases/version-9/trail-timer.html) | tag `v9.0.0` | Notes in the colours of each region |
 | 8 | [trail-timer.html](releases/version-8/trail-timer.html) | tag `v8.0.0` | The loading screen |
@@ -153,6 +161,7 @@ python3 src/page/build.py trail-timer.html site
 | `director.js` | The camera |
 | `body.js`, `rig.js`, `motion.js`, `sculpt.js` | The hiker and how they move |
 | `kit.js` | The choices for the hiker and the nine finds |
+| `breeds.js` | The six dogs: their shapes, ears, coats and colours |
 | `traffic.js`, `horse.js`, `vehicles.js`, `dog.js` | Everyone else on the trail |
 | `glass.js`, `sound.js`, `sun.js` | Glass controls, sound, the real sky |
 | `loader/` | Draws the landscape of the loading screen and writes it into `index.html` |

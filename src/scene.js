@@ -338,8 +338,8 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
   }
   function resize() {
     cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
-    const r = R3.domElement.getBoundingClientRect(), d = devicePixelRatio || 1;
-    Post.resize(r.width, r.height, Math.min(d * Q.ss, Math.sqrt(Q.px * 1e6 / (r.width * r.height)) * scale), cam, Math.min(d, 2));
+    const r = R3.domElement.getBoundingClientRect(), d = devicePixelRatio || 1, most = Math.sqrt(Q.px * 1e6 / (r.width * r.height)); sharpest = d * Q.ss / most;
+    Post.resize(r.width, r.height, Math.min(d * Q.ss, most * scale), cam, Math.min(d, 2));
   }
   const meter = {
     gl: null, ext: null, q: null, ms: 0, n: 0,
@@ -369,11 +369,11 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
       if (!room || now < this.after) return 1; this.rose = now; this.after = now + this.rest; return 1.12;
     },
   };
-  let top = 1, film = false, less = 0, want = 'auto'; const LEVEL = ['high', 'medium', 'low'], rank = () => Math.max(0, LEVEL.indexOf(Q.tier));
+  let top = 1, sharpest = 1, film = false, less = 0, want = 'auto'; const LEVEL = ['high', 'medium', 'low'], rank = () => Math.max(0, LEVEL.indexOf(Q.tier));
   function adapt(gap, now, step) {
-    if (gap > 400) return; meter.read(gap); const m = meter.ms; if (pace.try(gap, now, Q.film && !less && scale > top * .97 && !(meter.ext && meter.n > 60 && m > pace.every(6.7) * 1.1))) return;
-    const k = !meter.ext ? even.look(gap, step, now, scale < top * .97) : m > 16.8 ? Math.max(.6, Math.min(.92, Math.sqrt(13.5 / m))) : meter.ext && m && m < 9.5 && meter.n > 420 ? Math.min(1.25, Math.sqrt(12.5 / m)) : 1;
-    if (meter.ext && meter.n < 90 || k === 1) return; const to = cl(scale * k, .42, top); if (Q.film && to < .52 && rank() + less < 2) { less++; quality(want); } else if (Math.abs(to / scale - 1) > .03) { scale = to; resize(); } meter.reset();
+    if (gap > 400) return; meter.read(gap); const m = meter.ms, best = meter.ext ? top : Math.min(top, 1), full = Math.min(best, sharpest) * .97; if (pace.try(gap, now, Q.film && !less && scale >= full && !(meter.ext && (pace.fast ? m > pace.every(6.7) * 1.05 : meter.n < 60 || m > pace.every(6.7) * .85)))) return;
+    const k = !meter.ext ? even.look(gap, step, now, scale < full) : m > 16.8 ? Math.max(.6, Math.min(.92, Math.sqrt(13.5 / m))) : meter.ext && m && m < 9.5 && meter.n > 420 ? Math.min(1.25, Math.sqrt(12.5 / m)) : 1;
+    if (meter.ext && meter.n < 90 || k === 1) return; const to = cl(scale * k, .42, best); if (Q.film && to < .52 && rank() + less < 2) { less++; quality(want); } else if (Math.abs(to / scale - 1) > .03) { scale = to; resize(); } meter.reset();
   }
   const movers = () => { const list = scene.children.filter(o => o !== world.group && o !== sky && !o.isLight && o !== birdMesh && o !== covey.mesh && o !== sun.target && o !== fire), t = world.rail.train; if (t) list.push(t); return list; }, HOT = [0, 1, 2, 3, 4, 5].map(() => [0, 0, 0, 1, 0]);
   function air(dt) {
@@ -399,7 +399,7 @@ gl_FragColor=vec4(c*min(1.,uF*1.4),clamp(al,0.,1.)*.75*min(1.,uF*1.4));}` });
     const w = wait = Promise.race([Post.warm(scene, fx, cam, { tell: onWarm }), new Promise(r => setTimeout(r, 12000))]).then(() => { if (wait === w) wait = null; }); return w;
   }
   function sim(now) {
-    let dt = (now - last) / 1000; if (dt < .012 || !world) return 0; last = now; dt = Math.min(dt, 1);
+    let dt = (now - last) / 1000; if (dt < .002 || !world) return 0; last = now; dt = Math.min(dt, 1);
     const ts = api.speed; U.uT.value += dt * ts;
     if (T0.seg !== seg && !T0.scrub) pendingJump = true;
     if (!hk.act && !T0.scrub && Math.abs(T0.tx - hk.x) > (T0.focus ? 240 : 14 + STARS)) pendingJump = true;

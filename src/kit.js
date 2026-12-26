@@ -1,7 +1,7 @@
 'use strict';
 const Kit = (() => {
   const { PI, sin, cos, min, max } = Math, TONES = ['#f6d9c2', '#e7b48e', '#cf9469', '#a86f49', '#7a4b31', '#4b2e21'].map(c => new Color(c)), HAIR = [['Black', '#1b1513'], ['Brown', '#3a261a'], ['Red', '#7a3a1c'], ['Blond', '#c09a5c'], ['Grey', '#a09c96']];
-  const S = { sex: 'm', tone: .2, hair: 1, found: {}, worn: {}, fresh: '', walk: 0, at: -1, met: false }, FIRST = 480, NEXT = 2400, WOOL = '#2f62b0', FELT = '#8d6b48';
+  const S = { sex: 'm', tone: .2, hair: 1, found: {}, worn: {}, fresh: '', walk: 0, at: -1, met: false, dog: Breeds.clean() }, FIRST = 480, NEXT = 2400, WOOL = '#2f62b0', FELT = '#8d6b48';
   const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * PI * 2, i)), turned = (pts, n = 24) => new THREE.LatheGeometry(pts.map(p => new Vector2(...p)), n);
 
   function plume() {
@@ -47,7 +47,7 @@ const Kit = (() => {
   function wear(hiker) {
     for (const h of hung) h.removeFromParent(); hung = []; const B = hiker.body.bones, w = S.worn;
     for (const id in HANG) if (w[id]) { const [bone, p, r, k, len] = HANG[id], o = Rig.at(bone), g = new THREE.Group(), m = thing(id); g.position.set(p[0] - o[0], p[1] - o[1], p[2] - o[2]); g.rotation.set(...r); m.scale.setScalar(k); if (len) { m.position.y = -len * k; if (id === 'mug') { m.rotation.set(0, 0, PI / 2); m.position.set(0, -.062 * k, 0); } g.rest = r; } g.add(m); g.pop = 1; g.find = id; B[bone].add(g); hung.push(g); }
-    for (const p of hiker.held.poles) { p.basic ||= p.geometry; p.geometry = w.stick ? model('stick') : p.basic; } Dog.tie(!!w.kerchief);
+    for (const p of hiker.held.poles) { p.basic ||= p.geometry; p.geometry = w.stick ? model('stick') : p.basic; } Dog.look(S.dog, w.kerchief);
   }
   function swing(dt, hiker, v) {
     const n = max(1, Math.ceil(dt / .03)), h = min(dt / n, .05), t = U.uT.value, w = U.uWind.value, k = sm(.1, .6, v), a0 = .16 * k * sin(hiker.ph * 2 + .6) + .03 * w * sin(t * 2.1), b0 = .1 * k * sin(hiker.ph) + .02 * w * sin(t * 1.7 + 1);
@@ -87,8 +87,10 @@ const Kit = (() => {
   const num = (v, a, b, d) => Number.isFinite(v) ? cl(v, a, b) : d;
   const api = {
     S, FINDS, HAIR, tone, hero, body, wear, swing, stage, refresh, icon, onFind() { }, get item() { return item; }, get eye() { return item && item.k >= 0 ? eye : null; }, get still() { return !!item && item.k >= 0; }, clear,
-    load(v) { if (!v || typeof v !== 'object') return; S.sex = v.sex === 'f' ? 'f' : 'm'; S.tone = num(v.tone, 0, 1, .2); S.hair = num(v.hair, 0, HAIR.length - 1, 1) | 0; for (const f of FINDS) { const t = v.found && v.found[f.id]; if (Number.isFinite(t)) { S.found[f.id] = t; S.worn[f.id] = !!(v.worn && v.worn[f.id]); } } S.fresh = byId[v.fresh] ? v.fresh : ''; S.walk = num(v.walk, 0, 1e6, 0); S.at = num(v.at, -1, 99, -1) | 0; S.met = v.met === true; },
-    merge(v) { const old = { found: { ...S.found }, worn: { ...S.worn }, fresh: S.fresh, walk: S.walk, at: S.at, met: S.met }; if (v.met === true) { S.worn = {}; api.load(v); } for (const id in old.found) { S.found[id] = Math.min(old.found[id], S.found[id] || Infinity); if (!v.found || !v.found[id] || v.met !== true) S.worn[id] = old.worn[id]; } S.fresh = ''; S.met = S.met || old.met; refresh(); },
+    load(v) { if (!v || typeof v !== 'object') return; S.sex = v.sex === 'f' ? 'f' : 'm'; S.tone = num(v.tone, 0, 1, .2); S.hair = num(v.hair, 0, HAIR.length - 1, 1) | 0; for (const f of FINDS) { const t = v.found && v.found[f.id]; if (Number.isFinite(t)) { S.found[f.id] = t; S.worn[f.id] = !!(v.worn && v.worn[f.id]); } } S.fresh = byId[v.fresh] ? v.fresh : ''; S.walk = num(v.walk, 0, 1e6, 0); S.at = num(v.at, -1, 99, -1) | 0; S.met = v.met === true; S.dog = Breeds.clean(v.dog); },
+    merge(v) { const old = { found: { ...S.found }, worn: { ...S.worn }, fresh: S.fresh, walk: S.walk, at: S.at, met: S.met, dog: S.dog }; if (v.met === true) { S.worn = {}; api.load(v); } for (const id in old.found) { S.found[id] = Math.min(old.found[id], S.found[id] || Infinity); if (!v.found || !v.found[id] || v.met !== true) S.worn[id] = old.worn[id]; } if (!v.dog) S.dog = old.dog; S.fresh = ''; S.met = S.met || old.met; refresh(); },
+    dog(v) { const old = S.dog; S.dog = Breeds.clean({ ...old, ...v }); if (v.wear || v.dye !== undefined) S.worn.kerchief = false; if (v.breed && v.breed !== old.breed) S.dog.coat = 0; Dog.look(S.dog, S.worn.kerchief); },
+    get pet() { return S.dog.name; },
     walk(r, sec) { if (S.at !== r) { S.walk = S.at < 0 ? S.walk : min(S.walk, NEXT - 900); S.at = r; } S.walk += sec; if (!S.found[FINDS[r].id] && S.walk > (Object.keys(S.found).length ? NEXT : FIRST)) due = true; },
     toggle(id) { if (!S.found[id]) return; S.worn[id] = !S.worn[id]; refresh(); }, take: id => take(byId[id], true), soon() { due = true; },
   };

@@ -1,6 +1,23 @@
 # Changelog
 
-Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, versions 7 to 9 on 24 December and version 10 on 26 December 2026. The newest one comes first.
+Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, versions 7 to 9 on 24 December and versions 10 and 11 on 26 December 2026. The newest one comes first.
+
+## 11.0.0
+
+**Your own dog**
+
+- The Hiker panel has a part for the dog. There are six dogs: Bernese, Labrador, golden retriever, border collie, husky and terrier. Together they have 19 coats, such as a black Labrador with a grey muzzle or a blue merle collie.
+- The dog wears a scarf, a harness, a collar or nothing, in one of six colours. The golden neckerchief from the trail still works.
+- You can type a name for the dog. The messages on the trail use it.
+- The dog looks up and wags its tail when you change something. The change happens while you walk, without a wait.
+- The choice is saved in the browser and travels in the journey file. Files from older versions still load.
+- The Bernese with the red scarf stays the start choice and looks as before.
+
+**Fixes**
+
+- Ultra and cinematic mode follow fast screens. On a 100 or 144 Hz screen they show a new picture with every refresh, as long as the computer keeps up. When it can't, they go back to a steady lower rate. The notes for version 10 already named this, but it did not work there.
+- In Firefox and Safari the picture no longer gets sharper than the chosen level, so a laptop does not get warm for it.
+- In narrow windows the panels no longer cover the two buttons at the top right.
 
 ## 10.0.0
 
@@ -22,7 +39,6 @@ These effects belong to the Ultra level and cinematic mode. Low, Medium and High
 - A glow around lamps, windows and flames at night.
 - Ultra still steps down by itself when the computer gets slow, and the new effects step down with it.
 - With reduced motion switched on in the system, motion blur and heat haze stay off.
-- Ultra and cinematic mode follow fast screens. On a 100 or 144 Hz screen they show a new picture with every refresh, as long as the computer keeps up.
 - The levels prepare themselves in small steps, so the picture keeps moving while you switch.
 
 **Fixes**

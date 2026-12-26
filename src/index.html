@@ -127,7 +127,7 @@ input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgb(
 .step div{display:flex;align-items:center;justify-content:flex-end;gap:6px}.step output{min-width:74px;text-align:center;font-variant-numeric:tabular-nums}
 .step button{flex:none;width:44px;height:44px;border-radius:50%;background:rgb(255 255 255/.13);font-size:22px;line-height:1}.step button:hover{background:rgb(255 255 255/.22)}
 #sexes button{flex:1}#sMe label{margin-top:10px}#tone::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--tones);box-shadow:inset 0 0 0 1px rgb(255 255 255/.3)}#tone::-moz-range-track{height:12px;border-radius:6px;background:var(--tones);box-shadow:inset 0 0 0 1px rgb(255 255 255/.3)}#tone::-moz-range-progress{background:none}#tone::-webkit-slider-thumb{width:26px;height:26px;margin-top:-7px;border:3px solid #fff;background:var(--tone)}#tone::-moz-range-thumb{width:20px;height:20px;border:3px solid #fff;background:var(--tone)}
-.step #hairs button{width:34px;height:34px;background:var(--c);box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.34)}.step #hairs [aria-pressed=true]{box-shadow:0 0 0 3px #fff}#hairs{gap:9px}
+.step #hairs button,.step .dots[id] button{flex:0 1 34px;width:auto;min-width:0;height:auto;aspect-ratio:1;background:var(--c);box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.34)}.step #hairs [aria-pressed=true],.step .dots[id] [aria-pressed=true]{box-shadow:0 0 0 3px #fff}#hairs,.dots{gap:9px;min-width:0}#pet{min-height:44px;margin:-4px 0 8px;font-size:17px;text-shadow:none;border-radius:0;box-shadow:0 1px 0 rgb(255 255 255/.3)}#pet:focus{box-shadow:0 2px 0 #fff}.trio,.quad{display:grid;grid-template-columns:repeat(3,1fr)}.quad{grid-template-columns:repeat(4,1fr);gap:6px}.trio button,.quad button{padding:0 4px}.quad button{font-size:14px}#dyeing[hidden]{display:none}#sMe{container-type:inline-size}@container (max-width:300px){.quad{grid-template-columns:1fr 1fr;gap:8px}.trio button{font-size:14px}.quad button{font-size:15px}#hairs,.dots{gap:6px}}
 #finds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#finds button{position:relative;height:74px;border-radius:18px;background:rgb(255 255 255/.08);display:grid;place-items:center;transition:background .2s}#finds button:hover{background:rgb(255 255 255/.16)}#finds img{width:62px;height:62px;display:block;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}#finds button:hover img{transform:scale(1.08)}#finds .shut img{filter:brightness(0);opacity:.34}#finds [aria-pressed=true]{background:rgb(255 212 121/.24);box-shadow:inset 0 0 0 2px var(--gold)}#finds [aria-pressed=false]:not(.shut) img{opacity:.72}
 nav button{position:relative}nav .new::after{content:"";position:absolute;top:9px;left:calc(50% + 12px);width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
 .mix{display:grid;grid-template-columns:94px 1fr 70px;align-items:center;gap:12px;min-height:37px}.mix label{display:block;min-height:0}.mix button{height:28px;padding:0 10px;border-radius:14px;background:rgb(255 255 255/.12);font-size:13px;font-weight:500}.mix button:hover{background:rgb(255 255 255/.22)}.mix [aria-pressed=true]{background:#fff;color:var(--deep)}
@@ -168,7 +168,7 @@ body.away #pin{opacity:0}body.away #notes:not(:focus-within) #tools{opacity:0}bo
 @media(max-width:1023px){body:not(.away) #breath{opacity:0;transition-duration:.5s}body.sheeted #intro,body.sheeted .row,body.sheeted #where,body.sheeted #next,body.sheeted #say,body.sheeted #aim{display:none}}
 @media(min-width:1024px){.sheet{position:fixed;right:clamp(16px,3vw,44px);bottom:clamp(16px,3.2vh,30px);width:min(400px,calc(47vw - 300px));min-width:300px;margin:0;opacity:0;transform:translate(-14px,22px) scale(.94);transform-origin:0 100%;transition:opacity .22s,transform .3s,display .3s allow-discrete}
 .sheet.open{opacity:1;transform:none;transition:opacity .3s,transform .5s cubic-bezier(.3,1.35,.5,1),display .5s allow-discrete}@starting-style{.sheet.open{opacity:0;transform:translate(-14px,22px) scale(.94)}}}
-@media(min-width:1024px) and (max-width:1250px){.sheet{bottom:calc(clamp(16px,3.2vh,30px) + 92px)}}@media(min-width:1024px) and (max-width:1420px){#gfx{gap:4px}#gfx button{font-size:13px}}
+@media(min-width:1024px) and (max-width:1250px){.sheet{bottom:calc(clamp(16px,3.2vh,30px) + 92px)}.sheet.open{max-height:calc(100vh - clamp(16px,3.2vh,30px) - clamp(20px,4vh,40px) - 154px)}}@media(min-width:1024px) and (max-width:1420px){#gfx{gap:4px}#gfx button{font-size:13px}}
 @media(min-width:1024px) and (max-width:1180px){#intro,.row{transition:transform .4s}body.sheeted #intro,body.sheeted .row{transform:translateX(calc(100vw - 1180px))}}
 @media(max-width:620px){#hud{width:calc(100vw - 100px)}#clock{font-size:76px}nav button{font-size:13px}nav button span{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}.row{gap:14px}#go{width:160px}body:not(.run) .row{flex-wrap:wrap}#ask{flex:1 1 100%}}
 @media(max-height:460px){#notes{max-height:148px;bottom:calc(clamp(16px,3.2vh,30px) + 62px)}#ink{min-height:60px;padding-top:8px}}@media(max-height:620px){#dock h1+p,#meta{display:none}#dock h1{margin-bottom:10px;font-size:26px}nav{margin-top:12px}nav button{height:52px}#clock{font-size:64px}#bar{width:240px}.sheet{max-height:46vh;overflow:auto}}
@@ -205,6 +205,11 @@ body.away #pin{opacity:0}body.away #notes:not(:focus-within) #tools{opacity:0}bo
     <div class="chips" id="sexes"><button id="s-f">Female</button><button id="s-m">Male</button></div>
     <label><span>Skin tone</span><input type="range" id="tone" min="0" max="100"></label>
     <div class="step"><span>Hair</span><div id="hairs"></div></div>
+    <h2>Your dog</h2><input class="line" id="pet" maxlength="20" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Name of your dog" placeholder="Give your dog a name">
+    <div class="chips trio" id="breeds"></div>
+    <div class="step"><span>Coat</span><div class="dots" id="coats"></div></div>
+    <div class="chips quad" id="wears"></div>
+    <div class="step" id="dyeing"><span>Colour</span><div class="dots" id="dyes"></div></div>
     <h2>Found on the trail</h2><div id="finds"></div><small id="fnote" aria-live="polite"></small></div>
   <div class="sheet glass" id="sCards"><h2>Trail journal</h2><p id="jday"></p><button class="pill soft" id="jweek">Look back at the week</button><div id="cards"></div></div>
   <div class="sheet glass" id="sSound">
@@ -248,6 +253,7 @@ body.away #pin{opacity:0}body.away #notes:not(:focus-within) #tools{opacity:0}bo
 <script src="motion.js"></script>
 <script src="horse.js"></script>
 <script src="vehicles.js"></script>
+<script src="breeds.js"></script>
 <script src="dog.js"></script>
 <script src="kit.js"></script>
 <script src="traffic.js"></script>
