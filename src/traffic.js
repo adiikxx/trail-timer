@@ -89,9 +89,10 @@ const Traffic = (() => {
   function room(f, g, far, most) { const a = f.x - g.x, b = f.d - g.d, r = Math.hypot(a, b); if (r < .02 || r >= far) return; const m = Math.min(far - r, most) / r; f.x += a * m; f.d = cl(f.d + b * m, Math.min(f.d, -1.05), Math.max(f.d, .5)); }
   function walk(f, u, d, h) {
     go = letHim(f, u); to = d; mind(f, H); for (const g of feet) if (g !== f) mind(f, g); go = yieldHorse(f, go); to = keep(to, f.x);
-    f.v = toward(f.v, go, h * (go > f.v ? f.hurry ? 2.6 : .9 : 1.8)); if (f.v < .05 && go < .05) f.v = 0;
+    const heads = go > .25 || f.v > .08 ? Math.atan2(f.dir, f.dir * (W.T(f.x + .5) - W.T(f.x - .5))) : null, lost = heads === null ? 0 : Math.abs(bend(f.yaw, heads)); if (lost > .3) go *= cl(1.3 - lost, .06, 1);
+    f.v = toward(f.v, go, h * (go > f.v ? f.hurry ? 2.6 : cl(.4 + f.v * .8, .4, .75) : 1.8)); if (f.v < .05 && go < .05) f.v = 0;
     f.s += (cl((to - f.d) * 1.1, -.42, .42) * Math.min(f.v, 1.1) - f.s) * ease(3.5, h); const k = W.T(f.x + .5) - W.T(f.x - .5);
-    f.x += f.dir * f.v * h / Math.hypot(1, k); f.d += f.s * h; room(f, H, .64, .4 * h); for (const g of feet) if (g !== f) room(f, g, .58, (f.v ? .3 : .1) * h); const y = f.v > .08 ? Math.atan2(f.dir * f.v, f.dir * f.v * k + f.s) : f.face; if (y !== null) f.yaw += cl(wrap(y - f.yaw) * ease(4.5, h), -2.4 * h, 2.4 * h);
+    f.x += f.dir * f.v * h / Math.hypot(1, k); f.d += f.s * h; room(f, H, .64, .4 * h); for (const g of feet) if (g !== f) room(f, g, .58, (f.v ? .3 : .1) * h); const y = f.v > .25 ? Math.atan2(f.dir * f.v, f.dir * f.v * k + f.s) : heads ?? f.face; f.to = y; if (y !== null) { let q = bend(f.yaw, y, f.yr); f.wind = (f.wind || 0) * Math.exp(-h / 30); if (Math.abs(q) > 2.7 && q * f.wind > 0 && Math.abs(f.wind) > 1.2) q -= Math.sign(q) * 2 * Math.PI; f.yr = cl(q * ease(4.5, h) / h, -2.4, 2.4); f.yaw += f.yr * h; f.wind += f.yr * h; } else f.yr = 0;
   }
   const WAYS = [() => [[1.5, 3.1], [1.15, 1.6], [.9, .7]], () => [[2.35, 3], [2.35, .9], [1.95, -.4], [1.13, -.57]], d => d < 0 ? [[2.7, 3], [2.6, .5], [2.2, -1.3], [1, -2.15], [.12, -1.95], [.07, -1.25]] : [[-2.7, 3], [-2.5, .5], [-2.1, -.6], [-1.05, -.68]]];
   const seatOf = i => { const a = SEATS[i]; return [Math.cos(a) * HEARTH, Math.sin(a) * HEARTH]; }, camp = () => list.find(E => E.kind === 'camp') || null, settled = f => f.st === 2 && f.sat > 1.5;
@@ -104,7 +105,7 @@ const Traffic = (() => {
   function campers(E, h) {
     const w = E.who; for (let i = 0; i < w.length; i++) {
       const f = w[i]; if (f.st === 0) { const a = (E.at[0] + f.way[0][0] - f.x) * f.dir; if (a > .5) { let u = E.pace; if (i && w[i - 1].st === 0) u = cl(w[i - 1].v + ((w[i - 1].x - f.x) * E.dir - f.gap) * .6, 0, E.pace * 1.35); walk(f, Math.min(u, Math.sqrt(2 * a) + .5), FILE + f.j, h); continue; } f.st = 1; f.leg = 1; const k = feet.indexOf(f); if (k >= 0) feet.splice(k, 1); }
-      if (f.st === 1 && stroll(f, h)) { f.st = 2; f.v = 0; } else if (f.st === 2) { f.v = 0; f.yaw += wrap(f.turn - f.yaw) * ease(3.2, h); } else if (f.st === 3) { f.v = 0; if ((f.wait -= h) < 0) { f.st = 4; f.leg = 0; } } else if (f.st === 4 && stroll(f, h)) f.st = 5; else if (f.st === 5) f.v = toward(f.v, 0, h);
+      if (f.st === 1 && stroll(f, h)) { f.st = 2; f.v = 0; } else if (f.st === 2) { f.v = 0; f.to = f.turn; f.yr = cl(bend(f.yaw, f.turn, f.yr) * ease(3.2, h) / h, -2.4, 2.4); f.yaw += f.yr * h; } else if (f.st === 3) { f.v = 0; f.to = null; if ((f.wait -= h) < 0) { f.st = 4; f.leg = 0; } } else if (f.st === 4 && stroll(f, h)) f.st = 5; else if (f.st === 5) f.v = toward(f.v, 0, h);
     }
     if (w.every(f => f.st === 5)) { E.kind = 'hikers'; E.move = party; for (const f of w) { f.dir = E.dir; f.face = null; f.st = 0; f.low = 0; f.cup = false; f.loose = -.3 + f.j; f.s = 0; feet.push(f); } }
   }
@@ -193,7 +194,7 @@ const Traffic = (() => {
 
   const S = { v: 0, pose: 'stand', ground: null, look: null, wave: false, wind: 0, hold: '' }, SH = { v: 0, ground: null, wind: 0, look: null, wait: false }, SV = { v: 0, ground: null };
   function pose(p, f, what, dt) { const lit = glow;
-    S.v = f.v; S.pose = what; S.look = p.eyes ? p.look : null; if (p.hi === 1 && p.how === 'nod') p.look.y -= 1.3 * Math.sin(Math.PI * cl(p.hiT / .9)); S.wave = p.hi === 1 && p.how === 'wave'; S.hold = p.cup ? 'cup' : p.st === 2 && p.low > .02 ? '' : p.poles ? 'poles' : ''; S.back = p.st === 2 || p.st === 3 ? .4 : 0; S.offer = !!p.offer; p.o.step(dt, S);
+    S.v = f.v; S.pose = what; S.look = p.eyes ? p.look : null; if (p.hi === 1 && p.how === 'nod') p.look.y -= 1.3 * Math.sin(Math.PI * cl(p.hiT / .9)); S.wave = p.hi === 1 && p.how === 'wave'; S.hold = p.cup ? 'cup' : p.st === 2 && p.low > .02 ? '' : p.poles ? 'poles' : ''; S.back = p.st === 2 || p.st === 3 ? .4 : 0; S.offer = !!p.offer; S.to = p === f && f.v < .12 && f.to != null && Math.abs(bend(f.yaw, f.to)) > .3 ? f.to : undefined; p.o.step(dt, S);
     if (p.lamp) { const glow = lit * (1 - (p.low || 0)); p.o.body.lens.material.color.setRGB(.1 + 8.9 * glow, .1 + 7.5 * glow, .1 + 4.9 * glow); if (glow > .01) { p.o.body.bones.lamp.getWorldPosition(_v); p.glow[0] = _v.x + Math.sin(f.yaw) * .9; p.glow[1] = _v.y - .5; p.glow[2] = _v.z + Math.cos(f.yaw) * .9; } p.glow[3] = 1.15 * glow; }
     if (p.lantern) { const k = .06 + .94 * glow; p.o.body.lantern.material.color.setRGB(5.5 * k, 2.7 * k, .8 * k); if (glow > .01) { p.o.body.lantern.getWorldPosition(_v); p.glow[0] = _v.x; p.glow[1] = _v.y + .1; p.glow[2] = _v.z + .4; } p.glow[3] = 1.1 * glow; }
   }

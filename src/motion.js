@@ -18,7 +18,7 @@ const Motion = (() => {
     const at = n => B[n].position, LEG = ['L', 'R'].map(n => { const t = at('shin' + n), s = at('foot' + n), l1 = hypot(t.y, t.z), l2 = hypot(s.y, s.z); return { hip: at('thigh' + n).clone(), l1, l2, off: t.x + s.x, d1: atan2(-t.z, -t.y), k0: atan2(t.z, -t.y) - atan2(s.z, -s.y) }; });
     const HIP = at('hips').y, TH = -at('thighL').y, TH0 = HIP - TH, AH = HIP - TH + at('shinL').y + at('footL').y, JY = AH + at('toeL').y, JZ = at('toeL').z, HEEL = -.06, TIP = JZ + .085, REACH = (LEG[0].l1 + LEG[0].l2) * .9975;
     const foot = [1, -1].map((s, i) => ({ i, s, n: s > 0 ? 'L' : 'R', on: true, u: 0, T: .5, D: .62, x: 0, y: 0, z: 0, yaw: 0, tp: 0, tr: 0, a: [0, 0, 0, 0, 0, 0], b: [0, 0, 0, 0, 0, 0], sx: 1e9, sz: 0, p: [0, 0], up: 0, hump: 0, need: 0, grip: 1, ank: V3(), q: QT(), qt: QT(), ext: 0 }));
-    const P = { x: [0, 0], y: [0, 0], z: [0, 0], yaw: [0, 0], v: [0, 0], m: [0, 0], act: [0, 0], dz: [0, 0], off: [0, 0], drop: [0, 0], side: [0, 0], list: [0, 0], give: [1, 0], pop: [0, 0], shift: [0, 0] }, c = { x: 0, y: 0, z: 0, yaw: 0, path: 0, offT: 0, fo: [0, 0], since: 9, m: 0, drop: 0, vr: 0, slow: 0, end: null, last: false, one: false, to: undefined, gaze: false, still: 0, bk: 0 }, Z2 = () => [0, 0], G = { sit: Z2(), kneel: Z2(), sip: Z2(), pole: Z2(), cup: Z2(), yaw: Z2(), nod: Z2(), low: Z2(), bow: Z2(), twist: Z2() };
+    const P = { x: [0, 0], y: [0, 0], z: [0, 0], yaw: [0, 0], v: [0, 0], m: [0, 0], act: [0, 0], dz: [0, 0], off: [0, 0], drop: [0, 0], side: [0, 0], list: [0, 0], give: [1, 0], pop: [0, 0], shift: [0, 0] }, c = { x: 0, y: 0, z: 0, yaw: 0, path: 0, offT: 0, fo: [0, 0], since: 9, m: 0, drop: 0, vr: 0, slow: 0, end: null, last: false, one: false, to: undefined, gaze: false, still: 0, bk: 0, ax: 0, az: 0 }, Z2 = () => [0, 0], G = { sit: Z2(), kneel: Z2(), sip: Z2(), pole: Z2(), cup: Z2(), yaw: Z2(), nod: Z2(), low: Z2(), bow: Z2(), twist: Z2() };
     let fresh = true, sw = -1, next = 0, go = false, rest = true, k = 1, t = 0, S = 1, f = 0, DU = .62, LEAD = .27, onPath = false, vp = 0;
     const pel = V3(), qH = QT(), qCh = QT(), qHd = QT();
     const ENDS = { x: 0, z: 0 }, phase = i => { const a = m.ph / TAU + (i ? 0 : .5); return a - floor(a); };
@@ -35,11 +35,12 @@ const Motion = (() => {
       if ((aimed[0] - x) * ux + (aimed[1] - z) * uz < -.05 * k) return r; c.last = true; aimed[0] = x; aimed[1] = z; aimed[2] = toe(yaw + q.s * ME.toe, foot[1 - q.i].yaw, q.s); return (x - c.x) * ux + (z - c.z) * uz;
     }
     function reachFor(q, tl, alone) {
-      const o = foot[1 - q.i], lead = LEAD * sm(.04, .3, P.v[0]), sp = hypot(c.vx, c.vz) || 1; let x = c.x + c.vx * tl + c.vx / sp * lead, z = c.z + c.vz * tl + c.vz / sp * lead, yaw = (go || alone || c.to === undefined ? c.yaw + cl(c.yr * .12, -.3, .3) : c.to) + q.s * ME.toe;
-      if (onPath) { const n = q.i ? .25 : .75, e = round((c.path + vp * tl + lead + .055 * k) / STRIDE - n) + n, ahead = min(e * STRIDE - .073 * k - c.path, c.one ? vp * tl * (1 + .5 * cl(-c.slow, 0, 4) * tl) + LEAD : 9); aimed[0] = c.x + ahead * c.vx / vp; aimed[1] = c.z + ahead * c.vz / vp - q.s * .1; aimed[2] = atan2(c.vx, c.vz) + q.s * .07; return ahead; }
+      const o = foot[1 - q.i], soon = go ? min(1.4, hypot(c.vx + c.ax * tl, c.vz + c.az * tl)) : 0, lead = (LEAD + .1 * cl(soon - P.v[0], 0, .6)) * sm(.04, .3, max(P.v[0], soon * .8)), sp = hypot(c.vx, c.vz) || 1; const more = go ? .4 * tl * tl * min(1, 1.6 / (hypot(c.ax, c.az) + .01)) : 0; let x = c.x + c.vx * tl + c.vx / sp * lead + c.ax * more, z = c.z + c.vz * tl + c.vz / sp * lead + c.az * more, yaw = (go || alone || c.to === undefined ? c.yaw + cl(c.yr * .12, -.3, .3) : c.to) + q.s * ME.toe;
+      if (onPath) { const n = q.i ? .25 : .75, e = round((c.path + vp * tl + lead + .055 * k) / STRIDE - n) + n, ahead = min(e * STRIDE - .073 * k - c.path, ((o.x - c.x) * c.vx + (o.z - c.z) * c.vz) / vp + .66 * k, c.one ? vp * tl * (1 + .5 * cl(-c.slow, 0, 4) * tl) + LEAD : 9); aimed[0] = c.x + ahead * c.vx / vp; aimed[1] = c.z + ahead * c.vz / vp - q.s * .1; aimed[2] = atan2(c.vx, c.vz) + q.s * .07; return ahead; }
       const hx = q.s * mix(.1, ME.width, sm(.1, .5, P.v[0])) * k, hz = (c.fo[q.i] - .018) * k; x += cos(yaw) * hx + sin(yaw) * hz; z += -sin(yaw) * hx + cos(yaw) * hz;
       if (alone) { aimed[0] = x; aimed[1] = z; aimed[2] = yaw; return 0; }
-      const dx = x - o.x, dz = z - o.z, side = q.s * (dx * cos(yaw) - dz * sin(yaw)), gap = mix(.15, .07, sm(.15, .4, abs(dx * sin(yaw) + dz * cos(yaw)) / k)) * k; if (side < gap) { x += q.s * cos(yaw) * (gap - side); z -= q.s * sin(yaw) * (gap - side); }
+      const dx = x - o.x, dz = z - o.z, side = q.s * (dx * cos(yaw) - dz * sin(yaw)), gap = mix(.15, -.12, sm(.15, .42, abs(dx * sin(yaw) + dz * cos(yaw)) / k)) * k; if (side < gap) { x += q.s * cos(yaw) * (gap - side); z -= q.s * sin(yaw) * (gap - side); }
+      if (go) { const ux = c.vx / sp, uz = c.vz / sp, far = (x - o.x) * ux + (z - o.z) * uz - (.57 + .33 * cl(max(sp, soon) - PACE, -.3, 1)) * k; if (far > 0) { x -= far * ux; z -= far * uz; } }
       yaw = go ? o.yaw + cl(wrap(yaw - o.yaw), -1, 1) : toe(yaw, o.yaw, q.s); aimed[0] = x; aimed[1] = z; aimed[2] = yaw; return 0;
     }
     function ride(at) { const v = P.v[0], w = sm(.03, .45, v), dh = LEAD / k - .03, top = TH0 - .0075, low = AH + .012 + sqrt(REACH * REACH - dh * dh) + .006; return mix(TH0 - .016, (top + low) * .5 + (top - low) * .5 * ME.bob * cos(2 * at - 2 * TAU * .31), w); }
@@ -49,7 +50,7 @@ const Motion = (() => {
       sw = q.i; next = 1 - sw; rest = false; q.on = false; q.u = 0; q.D = phase(q.i); q.T = go ? cl((1 - q.D) / max(f, .1), .36, .72) : .46; Object.assign(q.a, [q.x, q.y, q.z, q.yaw, q.tp, q.tr]); aim(q, q.T); q.b[0] = aimed[0]; q.b[2] = aimed[1]; q.b[3] = q.yaw + wrap(aimed[2] - q.yaw); plant(q, g);
     }
     function sim(dt, s, x, y, z, yaw, path) {
-      const g = s.ground, o = foot, p0 = m.ph; c.vx = (x - c.x) / dt; c.vz = (z - c.z) / dt; vp = path === undefined ? 0 : (path - c.path) / dt; const dy = wrap(yaw - c.yaw); c.yr = dy / dt; c.yaw += dy; c.x = x; c.y = y; c.z = z; c.path = path || 0; t += dt; c.since += dt;
+      const g = s.ground, o = foot, p0 = m.ph, vx0 = c.vx || 0, vz0 = c.vz || 0, er = 1 - exp(-9 * dt); c.vx = (x - c.x) / dt; c.vz = (z - c.z) / dt; c.ax += ((c.vx - vx0) / dt - c.ax) * er; c.az += ((c.vz - vz0) / dt - c.az) * er; vp = path === undefined ? 0 : (path - c.path) / dt; const dy = wrap(yaw - c.yaw); c.yr = dy / dt; c.yaw += dy; c.x = x; c.y = y; c.z = z; c.path = path || 0; t += dt; c.since += dt;
       const vr = hypot(c.vx, c.vz); c.slow += ((c.vr > .05 ? (c.vr - vr) / (c.vr * dt) : 0) - c.slow) * (1 - exp(-18 * dt)); c.vr = vr; c.to = s.to; c.end = s.stop || (vr > .05 && c.slow > 1.5 ? (ENDS.x = x + c.vx / c.slow, ENDS.z = z + c.vz / c.slow, ENDS) : null); follow(P.x, x, 4.5, dt, c.vx); follow(P.z, z, 4.5, dt, c.vz); follow(P.yaw, c.yaw, 7, dt); const bx = P.x[1], bz = P.z[1], v = hypot(bx, bz), sy = sin(P.yaw[0]), cy = cos(P.yaw[0]); follow(P.v, v, 5, dt);
       go = vr > (go ? .06 : .1); onPath = go && vp > .5 * vr; posture(s); follow(P.off, c.offT, 3.5, dt);
       const fw = v > .01 ? (bx * sy + bz * cy) / v : 1, sd = v > .01 ? (bx * cy - bz * sy) / v : 0; c.fw = fw; S = onPath ? STRIDE : ME.stride / hypot(fw / (fw > 0 ? stride(v) : .5 + .25 * v), sd / (.36 + .15 * v)); f = cl(v / S, 0, 1.6); DU = cl(1 - .95 * f + .56 * f * f, .58, .68); LEAD = (.4 - .05 * sm(.7, 1.4, v)) * DU * S;
@@ -57,11 +58,11 @@ const Motion = (() => {
       let busy = 0;
       if (sw < 0) {
         if (go) {
-          if (rest) { rest = false; c.first = true; next = pick(); m.ph = TAU * (DU - .06 + (next ? 0 : .5)); }
+          if (rest) { rest = false; c.first = true; next = pick(); m.ph = TAU * (DU - .03 + (next ? 0 : .5)); }
           m.ph += TAU * max(f, c.first ? .5 : 0) * dt; const q = o[next], ph = phase(next); let ready = ph >= DU && ph < .98;
           if (onPath && !c.first) { aim(q, (1 - DU) / max(f, .1)); const e = aimed[0]; ready = path >= printAt(q) - (1 - DU) * S; }
           if (c.end && !c.first) { aim(q, .45); if (c.last) ready = c.since > .1 && hypot(aimed[0] - q.x, aimed[1] - q.z) > .05 * k; }
-          const back = -((q.x - P.x[0]) * bx + (q.z - P.z[0]) * bz) / max(v, .01); if ((ready || back > .5 * k) && c.since > .05) { c.one = c.first && onPath; c.first = false; lift(q, g); }
+          const back = -((q.x - P.x[0]) * bx + (q.z - P.z[0]) * bz) / max(v, .01); if (ready && c.since > .05 || back > max(.45, .45 * S) * k && c.since > .02) { c.one = c.first && onPath; c.first = false; lift(q, g); }
           else if (c.since > .05) { const far = q => hypot(q.x - P.x[0], q.z - P.z[0]) / k, j = far(o[0]) > far(o[1]) ? 0 : 1; if (far(o[j]) > .56) { c.first = false; m.ph = TAU * (DU + (j ? 0 : .5)); lift(o[j], g); } }
         } else {
           const e0 = off(o[0]), e1 = off(o[1]), j = e1 > e0 ? 1 : 0, e = max(e0, e1), other = off(o[next]), about = c.to === undefined ? 0 : wrap(c.to - (o[0].yaw + o[1].yaw) * .5), lead = abs(about) > .45 ? about > 0 ? 0 : 1 : -1;
@@ -70,6 +71,7 @@ const Motion = (() => {
       } else {
         const q = o[sw]; busy = go ? 0 : 1; let T1 = go ? cl((1 - q.D) / max(f, .1), .36, .7) : .46; const tl = (1 - q.u) * T1, ahead = aim(q, tl);
         if (go && c.last) T1 = .5; else if (onPath) { const d = (ahead + .018 * k - LEAD) / vp; T1 = 1 - q.u > .03 ? cl(d / (1 - q.u), .36, .8) : T1; }
+        if (go && v > .1 && 1 - q.u > .05) { const w = o[1 - sw], back = -((w.x - P.x[0]) * bx + (w.z - P.z[0]) * bz) / v, left = (max(.42, .38 * S) * k - back) / (max(v, vr) + .5 * tl * max(0, (c.ax * c.vx + c.az * c.vz) / max(vr, .1))); T1 = min(T1, max(.3, left / (1 - q.u))); }
         const e = 1 - exp(-dt * 15 * (1 - q.u) ** 2); q.b[0] += (aimed[0] - q.b[0]) * e; q.b[2] += (aimed[1] - q.b[2]) * e; q.b[3] += wrap(aimed[2] - q.b[3]) * e; if (hypot(q.b[0] - q.sx, q.b[2] - q.sz) > .02 * k) plant(q, g);
         q.u = min(1, q.u + dt / T1); m.ph = TAU * (floor(m.ph / TAU + (sw ? 0 : .5) - 1e-9) + q.D + q.u * (1 - q.D) - (sw ? 0 : .5));
         const u = q.u, w = go2(u), r = sm(.05, .9, u), a = q.a, b = q.b, up = w; q.x = mix(a[0], b[0], w); q.z = mix(a[2], b[2], w); q.yaw = mix(a[3], b[3], r); q.tp = mix(a[4], b[4], r); q.tr = mix(a[5], b[5], r);
@@ -88,18 +90,18 @@ const Motion = (() => {
     const printAt = q => { const n = q.i ? .25 : .75; return (round((c.path + vp * (1 - DU) / max(f, .1) + LEAD + .055 * k) / STRIDE - n) + n) * STRIDE - .055 * k - LEAD; };
     function pick() {
       if (onPath) { const d = n => { const e = (c.path + .2) / STRIDE - n; return (ceil(e) - e) * STRIDE; }; return d(.25) < d(.75) ? 1 : 0; }
-      const side = wrap(atan2(c.vx, c.vz) - P.yaw[0]); if (abs(side) > .4 && abs(side) < 2.7) return side > 0 ? 0 : 1; const [A, Z] = foot, d = (A.x - Z.x) * c.vx + (A.z - Z.z) * c.vz; return abs(d) > .02 ? d > 0 ? 1 : 0 : hash & 1;
+      const wide = ((foot[0].x - foot[1].x) * c.vx + (foot[0].z - foot[1].z) * c.vz) / (hypot(c.vx, c.vz) || 1); if (abs(wide) > .25 * k) return wide > 0 ? 1 : 0; const side = wrap(atan2(c.vx, c.vz) - P.yaw[0]); if (abs(side) > .4 && abs(side) < 2.7) return side > 0 ? 0 : 1; const [A, Z] = foot, d = (A.x - Z.x) * c.vx + (A.z - Z.z) * c.vz; return abs(d) > .02 ? d > 0 ? 1 : 0 : hash & 1;
     }
 
     const RESTS = /sit|sip|warm|pour|toast|stow|take|stars/, KNEE = /kneel|lace/;
     function posture(s) {
-      const down = RESTS.test(s.pose) && !go, knee = KNEE.test(s.pose) && !go, up = G.sit[0] < .06 && G.kneel[0] < .06; if (up) c.bk = s.back || 0;
+      const down = RESTS.test(s.pose) && !go, knee = KNEE.test(s.pose) && !go, up = G.sit[0] < .06 && G.kneel[0] < (knee || down ? .06 : .55); if (up) c.bk = s.back || 0;
       if (go) { c.offT = c.fo[0] = c.fo[1] = 0; } else if (up || down && G.kneel[0] < .06 || knee && G.sit[0] < .06) { c.offT = down ? .4 - c.bk : 0; c.fo[0] = down ? .45 - c.bk : knee ? .36 : 0; c.fo[1] = down ? .37 - c.bk : knee ? -.42 : 0; }
       c.ready = sw < 0 && abs(foot[0].need) < .5 && off(foot[0]) < 1 && off(foot[1]) < 1 && (c.to === undefined || abs(wrap(c.to - c.yaw)) < .35);
     }
     function weights(dt, s) {
       const down = RESTS.test(s.pose) && !go, knee = KNEE.test(s.pose) && !go, seat = SEAT.test(s.pose);
-      follow(G.sit, down && !seat && c.fo[0] > .4 - c.bk && c.fo[1] > .3 - c.bk && (c.ready && P.off[0] > .3 - c.bk || G.sit[0] > .3) ? 1 : 0, go ? 7 : 3.1, dt); follow(G.kneel, knee && c.fo[1] < -.3 && (c.ready || G.kneel[0] > .3) ? 1 : 0, go ? 7 : 3.4, dt);
+      follow(G.sit, down && !seat && c.fo[0] > .4 - c.bk && c.fo[1] > .3 - c.bk && (c.ready && P.off[0] > .3 - c.bk || G.sit[0] > .3) ? 1 : 0, go ? 7 : 3.1, dt); const last = sw >= 0 && foot[sw].u > .12 && off(foot[1 - sw]) < 1; follow(G.kneel, knee && c.fo[1] < -.3 && (c.ready || last || G.kneel[0] > .1) ? 1 : 0, go ? 7 : 3.4, dt);
       const sipping = s.pose === 'sip' && s.hold === 'cup' && G.sit[0] > .8; c.sip = sipping ? (c.sip || 0) + dt : 0; follow(G.sip, sipping && c.sip % 4.6 > .5 && c.sip % 4.6 < 2.7 ? 1 : 0, 4.5, dt); if (s.snap) { G.cup[0] = s.hold === 'cup' ? 1 : 0; G.cup[1] = 0; } else follow(G.cup, s.hold === 'cup' ? 1 : 0, 6, dt); c.pour = s.pose === 'pour' && G.sit[0] > .8 ? (c.pour || 0) + dt : 0; follow(G.bow, { pour: .2, toast: .1, stow: .2, take: .14, stars: -.27, lace: .4 }[s.pose] || 0, 4.5, dt); follow(G.twist, { pour: -.3, stow: -.2, take: -.16 }[s.pose] || 0, 4.5, dt); follow(G.pole, s.hold === 'poles' ? 1 : 0, 6, dt); follow(G.low, s.pose === 'look' ? 1 : 0, 4, dt);
     }
     function gazeAt(dt, s, x, y, z, yaw) {
@@ -280,7 +282,7 @@ const far = hypot(T.x - wx, T.z - wz) / k; if (T.on && (go ? ph >= DP && ph < .9
     };
     function settle(s) {
       fresh = false; for (const h of hands) { h.tip.has = false; h.job = null; h.mode = -1; } const still = !((s.v || 0) > .1), sits = still && RESTS.test(s.pose), kn = still && KNEE.test(s.pose); c.bk = s.back || 0; c.fo[0] = sits ? .45 - c.bk : kn ? .36 : 0; c.fo[1] = sits ? .37 - c.bk : kn ? -.42 : 0; const p = root.position, yaw = root.rotation.y, v = min(2, s.v || 0), h = 1 / 30, N = v > .1 ? 120 : 1, sx = sin(yaw) * v * h, sz = cos(yaw) * v * h, x0 = p.x - sx * N, z0 = p.z - sz * N;
-      for (const key in P) P[key][0] = P[key][1] = 0; P.give[0] = 1; c.level = 0; P.x[0] = c.x = x0; P.z[0] = c.z = z0; P.yaw[0] = c.yaw = yaw; P.x[1] = sx / h; P.z[1] = sz / h; P.v[0] = v; c.path = (s.path || 0) - v * h * N; c.vx = c.vz = c.yr = c.m = 0; c.offT = P.off[0] = sits ? .4 - c.bk : 0; G.sit[0] = sits ? 1 : 0; G.kneel[0] = kn ? 1 : 0; G.pole[0] = s.hold === 'poles' ? 1 : 0; G.cup[0] = s.hold === 'cup' ? 1 : 0; G.sit[1] = G.kneel[1] = G.pole[1] = G.cup[1] = 0; c.since = 9; c.vr = v; c.slow = 0; c.end = null; c.one = false; c.to = undefined; c.gaze = false; c.still = 9; sw = -1; rest = true; go = false; m.ph = 0;
+      for (const key in P) P[key][0] = P[key][1] = 0; P.give[0] = 1; c.level = 0; P.x[0] = c.x = x0; P.z[0] = c.z = z0; P.yaw[0] = c.yaw = yaw; P.x[1] = sx / h; P.z[1] = sz / h; P.v[0] = v; c.path = (s.path || 0) - v * h * N; c.vx = c.vz = c.yr = c.m = c.ax = c.az = 0; c.offT = P.off[0] = sits ? .4 - c.bk : 0; G.sit[0] = sits ? 1 : 0; G.kneel[0] = kn ? 1 : 0; G.pole[0] = s.hold === 'poles' ? 1 : 0; G.cup[0] = s.hold === 'cup' ? 1 : 0; G.sit[1] = G.kneel[1] = G.pole[1] = G.cup[1] = 0; c.since = 9; c.vr = v; c.slow = 0; c.end = null; c.one = false; c.to = undefined; c.gaze = false; c.still = 9; sw = -1; rest = true; go = false; m.ph = 0;
       P.y[0] = c.y = v > .1 ? s.ground(x0, z0) : p.y; for (const q of foot) { q.on = true; q.p[0] = q.p[1] = q.up = 0; S = 1; DU = .62; onPath = false; aim(q, 0, true); q.b[0] = q.x = q.a[0] = aimed[0]; q.b[2] = q.z = q.a[2] = aimed[1]; q.b[3] = q.yaw = c.yaw + q.s * ME.toe; q.a[1] = p.y; plant(q, s.ground); q.y = q.b[1]; q.tp = q.b[4]; q.tr = q.b[5]; }
       const cb = m.onStep; m.onStep = null; for (let i = 1; i < N; i++) sim(h, s, x0 + sx * i, mix(c.y, p.y, 1 / (N - i + 1)), z0 + sz * i, yaw, s.path === undefined ? undefined : s.path - v * h * (N - i)); m.onStep = cb;
     }

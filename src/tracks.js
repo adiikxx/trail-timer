@@ -12,7 +12,7 @@ void main(){vec2 p=q;float d,a=1.;
 if(k.x<.5){p.x-=k.y*.007*smoothstep(-.05,.1,p.y);d=min(min(el(p,vec2(0.,.062),vec2(.05,.082)),el(p,vec2(0.,-.098),vec2(.037,.048))),el(p,vec2(.004*k.y,-.028),vec2(.03,.075)));a=.93+.07*sin(p.y*150.)*smoothstep(0.,-.012,d);}
 else if(k.x<1.5){d=el(p,vec2(0.,-.013),vec2(.025,.019));d=min(d,min(el(vec2(abs(p.x),p.y),vec2(.0125,.024),vec2(.0095,.0135)),el(vec2(abs(p.x),p.y),vec2(.029,.008),vec2(.0088,.012))));}
 else{d=el(p,vec2(0.),vec2(.055,.06));float f=el(p,vec2(0.,-.045),vec2(.013,.05));d=max(d,-f);}
-float in1=smoothstep(.006,-.009,d),rim=exp(-pow((d-.012)/.011,2.));gl_FragColor=vec4(in1*a,rim*(1.-in1)*.8,0.,1.);}` })); mesh.frustumCulled = false; scene = new THREE.Scene(); scene.add(mesh); cam = new THREE.Camera();
+float in1=smoothstep(.006,-.009,d),rim=exp(-pow(abs(d-.012)/.011,2.));gl_FragColor=vec4(in1*a,rim*(1.-in1)*.8,0.,1.);}` })); mesh.frustumCulled = false; scene = new THREE.Scene(); scene.add(mesh); cam = new THREE.Camera();
   }
   const frac = v => v - Math.floor(v), add = (kind, side, x, z, yaw) => { if (queue.length > MOST) queue.splice(0, 200); queue.push([kind, side, x, z, yaw]); };
   function band(R3, a, b) { const n = rt.width, p = Math.floor(frac(a / W) * n), w = Math.min(n, Math.ceil((b - a) / W * n) + 1), first = Math.min(w, n - p); for (const [x, l] of [[p, first], [0, w - first]]) if (l > 0) { rt.scissor.set(x, 0, l, rt.height); R3.setRenderTarget(rt); R3.clear(true, false, false); } rt.scissor.set(0, 0, n, rt.height); }

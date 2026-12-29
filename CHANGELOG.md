@@ -1,6 +1,26 @@
 # Changelog
 
-Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, versions 7 to 9 on 24 December and versions 10 and 11 on 26 December 2026. The newest one comes first.
+Versions 1 to 5 were made on 23 December 2026, version 6 in the night after, versions 7 to 9 on 24 December, versions 10 and 11 on 26 December and version 12 on 29 December 2026. The newest one comes first.
+
+## 12.0.0
+
+**Lofi music**
+
+- New music replaces the old one: about 70 percent mellow piano and 30 percent warm guitar, with soft drums, a round bass and a little vinyl crackle.
+- The app composes every song itself, with an intro, verses, a guitar part, a quiet part and an ending. A song lasts about three minutes, and the next one is always different. Each region has its own tempo, keys and mood.
+- The instruments are calculated in the browser. There are no samples and no recordings, so the music is free to use in videos under the MIT licence.
+- The music stops with the timer and goes on where it stopped.
+
+**Trains**
+
+- Trains no longer appear and disappear in plain sight. They come out of a dark tunnel through a stone gallery with arches, and the hill around it stays visible in the haze. Their light shines in the tunnel before they come.
+- A big flickering bar around the train is gone. It showed up on Ultra on some graphics cards.
+
+**Movements**
+
+- The first step, stops and starts no longer put one leg too far ahead.
+- People and the dog take the short way when they turn, and they turn before they walk off. The dog no longer runs in a circle to reach its place.
+- Kneeling down and getting up at the start and at the campfire look smoother.
 
 ## 11.0.0
 

@@ -1,5 +1,6 @@
 'use strict';
 const { Color, Vector2, Vector3, Vector4, Matrix4, Quaternion, Euler } = THREE;
+const bend = (a, b, w = 0) => { const q = b - a, r = q - 2 * Math.PI * Math.round(q / (2 * Math.PI)); return Math.abs(r) > 2.7 && r * w < 0 && Math.abs(w) > .5 ? r + Math.sign(w) * 2 * Math.PI : r; };
 const PACE = .7, STRIDE = 1.08, HEARTH = .8, LOG = 1.25, KNEEL = 1 - .78 / 4.9;
 const TIERS = {
   low: { px: 1.2, taps: 28, shadow: 2048, ao: 0, rays: 0, grass: .55, people: 5, still: 30 },

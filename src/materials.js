@@ -5,7 +5,7 @@ const U = {
   uSunC: uni(new Color()), uSun: uni(new Vector3(0, 1, 0)), uHx: uni(0), uGold: uni(1), uLit: uni(1), uTk: uni(null), uTw: uni(new THREE.Vector4(0, 0, 0, .02)), uPath: uni(new Color()), uRock: uni(new Color()),
   uGl: uni(Array.from({ length: NG }, () => new Vector4(0, -99, 0, 0))), uGc: uni(Array.from({ length: NG }, () => new Color('#ffa24d'))),
   uLp: uni(new Vector3()), uLd: uni(new Vector3(1, 0, 0)), uLi: uni(0), uAmb: uni(new Color()), uAurora: uni(0), uStar: uni(new Vector4(0, 0, 0, 0)), uNight: uni(0), uShal: uni(new Color()), uDeep: uni(new Color()), uIce: uni(0),
-  uRain: uni(0), uPud: uni(0), uLamps: uni(0), uGust: uni(0), uBare: uni(new Vector4(0, 0, 0, 0)),
+  uRain: uni(0), uPud: uni(0), uLamps: uni(0), uGust: uni(0), uBare: uni(new Vector4(0, 0, 0, 0)), uMa: uni(new Vector4(0, -999, 0, 0)), uMb: uni(new Vector4(0, -999, 0, 0)),
   tN3: uni(null), tG0: uni(null), tG1: uni(null), tG2: uni(null), uPom: uni(0), tRip: uni(null), tPla: uni(null), uRip: uni(new Vector4()), uPlaM: uni(new Matrix4()), uPla: uni(new Vector2()),
   uPen: uni(0), uMir: uni(0), tMir: uni(null), uMirM: uni(new Matrix4()), uMirS: uni(new Vector2(1, 1)),
 };
@@ -15,10 +15,11 @@ float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
 const G_SKY = `
-uniform vec3 uHor,uMid,uZen,uSunC,uSun; uniform float uFog,uMist,uGround;
+uniform vec3 uHor,uMid,uZen,uSunC,uSun; uniform float uFog,uMist,uGround; uniform vec4 uMa,uMb; float mthK=1.;
 vec3 skyc(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHor,uMid,smoothstep(0.,.13,h));c=mix(c,uZen,smoothstep(.07,.45,h));float s=max(dot(d,uSun),0.);return c+uSunC*(pow(s,5.)*.13+pow(s,40.)*.22);}
 vec3 fogit(vec3 c,vec3 w){vec3 v=w-cameraPosition;float D=length(v);float f=1.-exp(-pow(D*uFog,1.5));
  f=max(f,(1.-exp(-max(D-14.,0.)*.035))*uMist*(.35+.65*exp(-max(w.y-uGround,0.)*.16)));
+ f*=1.-mthK*max(uMa.w*smoothstep(50.,12.,length(w-uMa.xyz)),uMb.w*smoothstep(50.,12.,length(w-uMb.xyz)));
  vec3 d=v/D;return mix(c,skyc(normalize(vec3(d.x,abs(d.y)*.35+.02,d.z))),clamp(f,0.,1.));}
 `;
 const G_GLOW = `
@@ -173,16 +174,16 @@ vec3 wv=uIce<.5?waves(q):vec3(0.);if(uRain>.02&&uIce<.5&&far<.5)wv.xy+=rings(q)*
 if(uRain>.02&&uIce<.5&&far<.5){vec2 rg=rings(q)*.5*(1.-2.*far);n=normalize(n+vec3(rg.x,0.,rg.y));}
 #endif
 
-float fr=.05+.95*pow(1.-max(dot(n,v),0.),4.);vec3 r=reflect(-v,n);r.y=abs(r.y);
+float fr=.05+.95*pow(max(1.-max(dot(n,v),0.),0.),4.);vec3 r=reflect(-v,n);r.y=abs(r.y);
 vec3 body=mix(uShal,uDeep,1.-exp(-max(vDp,0.)*.55))*uAmb;
 if(uIce>.5){float cr=smoothstep(.035,.0,abs(vn(vec3(q*.35,4.))-.5))+smoothstep(.02,.0,abs(vn(vec3(q*.9,9.))-.5))*.6;body=mix(body,vec3(.85,.95,1.)*uAmb,clamp(cr*.45+smoothstep(.45,.8,vn(vec3(q*.25,2.)))*.75,0.,1.));fr*=.55;}
 vec4 mr=vec4(0.),db=vec4(0.);
 #ifdef RICH
 db=twin(vW,still(n,uIce>.5?.5:.30),.5);
 #endif
-if(uMir>=1.){vec3 nm=still(n,uIce>.5?.8:.20);if(db.a<.99){mr=mirror(vW,reflect(-v,nm));mr.a*=1.-db.a;}r=reflect(-v,still(n,.6));r.y=abs(r.y);fr=(uIce>.5?.6:1.)*(.09+.91*pow(1.-max(dot(nm,v),0.),3.2));}vec3 sk=skyc(r);
+if(uMir>=1.){vec3 nm=still(n,uIce>.5?.8:.20);if(db.a<.99){mr=mirror(vW,reflect(-v,nm));mr.a*=1.-db.a;}r=reflect(-v,still(n,.6));r.y=abs(r.y);fr=(uIce>.5?.6:1.)*(.09+.91*pow(max(1.-max(dot(nm,v),0.),0.),3.2));}vec3 sk=skyc(r);
 #ifdef RICH
-{sk=mix(sk,db.rgb,db.a);if(db.a>0.)fr=max(fr,(uIce>.5?.6:1.)*(.09+.91*pow(1.-max(dot(still(n,.2),v),0.),3.2)));}
+{sk=mix(sk,db.rgb,db.a);if(db.a>0.)fr=max(fr,(uIce>.5?.6:1.)*(.09+.91*pow(max(1.-max(dot(still(n,.2),v),0.),0.),3.2)));}
 #endif
 vec3 col=mix(body,mix(sk,mr.rgb,mr.a),fr);
 col+=uSunC*pow(max(dot(r,uSun),0.),uIce>.5?90.:160.)*2.2;
@@ -209,7 +210,7 @@ float am=(.34+.5*k)*(1.-.7*far),da=(a-.5)*1.1+(b-.5)*.8+(c-.5)*k*1.6,dc=(e-.5)*1
 if(uRain>.02&&far<.5){vec2 rg=rings(vW.xz)*.45*(1.-2.*far);n=normalize(n+vec3(rg.x,0.,rg.y));}
 #endif
 
-float fr=.04+.9*pow(1.-max(dot(n,v),0.),4.);vec3 r=reflect(-v,n);r.y=abs(r.y);vec4 mr=mirror(vW,reflect(-v,still(n,.4)));vec3 col=mix(mix(uShal,uDeep,1.-exp(-max(vDp,0.)*2.1))*uAmb*.8,mix(skyc(r),mr.rgb,mr.a),fr);col+=uSunC*pow(max(dot(r,uSun),0.),120.)*2.4;
+float fr=.04+.9*pow(max(1.-max(dot(n,v),0.),0.),4.);vec3 r=reflect(-v,n);r.y=abs(r.y);vec4 mr=mirror(vW,reflect(-v,still(n,.4)));vec3 col=mix(mix(uShal,uDeep,1.-exp(-max(vDp,0.)*2.1))*uAmb*.8,mix(skyc(r),mr.rgb,mr.a),fr);col+=uSunC*pow(max(dot(r,uSun),0.),120.)*2.4;
 for(int i=0;i<${NG};i++){vec3 l=normalize(uGl[i].xyz-vW);col+=uGc[i]*uGl[i].w*pow(max(dot(r,l),0.),60.)*.35;}
 float st=smoothstep(.5,.85,a*.55+b*.45+c*.3*k),f=clamp(fo*1.3*smoothstep(.34,.72,b*.6+c*.5)+k*.6*st+smoothstep(.12,.0,vDp+(b-.5)*.12)*.55,0.,.92);
 col=mix(col,vec3(.93,.97,1.)*(uAmb*.92+.04)+uSunC*.05,f);float rim=uIce*smoothstep(.2,.12,vDp+(vn(vec3(vW.xz*2.4,3.))-.5)*.16);col=mix(col,vec3(.86,.94,1.)*uAmb,rim*.92);
@@ -228,7 +229,7 @@ vec3 wv=waves(vW.xz);w-=wv.xy*1.15/(1.+1.6*length(wv.xy));if(uRain>.02&&D<34.)w+
 if(uRain>.02&&D<34.)w+=rings(vW.xz*1.25)*.5*smoothstep(34.,14.,D);
 #endif
 
-vec3 nn=normalize(vec3(w.x,1.,w.y)),r=reflect(-v,nn);r.y=abs(r.y);vec4 mr=in0>.02?mirror(vW,reflect(-v,still(nn,.6))):vec4(0.);float dp=smoothstep(lv,lv-.5,q),fr=.12+.88*pow(1.-max(dot(nn,v),0.),3.2);vec3 sk=skyc(r)*.92;
+vec3 nn=normalize(vec3(w.x,1.,w.y)),r=reflect(-v,nn);r.y=abs(r.y);vec4 mr=in0>.02?mirror(vW,reflect(-v,still(nn,.6))):vec4(0.);float dp=smoothstep(lv,lv-.5,q),fr=.12+.88*pow(max(1.-max(dot(nn,v),0.),0.),3.2);vec3 sk=skyc(r)*.92;
 #ifdef RICH
 {vec4 db=twin(vW,still(nn,.5),.9);sk=mix(sk,db.rgb,db.a);}
 #endif

@@ -29,6 +29,7 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 - **Life along the way.** Other hikers, groups, riders, carriages and sleighs pass by or walk with you for a while. Some sit down at your campfire, and now and then a rider offers a lift. The trail runs past wheat fields, streams, windmills and a lighthouse, a steam train crosses a far viaduct, and weather and daylight change.
 - **A living camera.** It sways, looks around, dives into the fields and turns to the people you meet. A switch under Session keeps it still.
 - **Cinematic mode.** A wide picture with black bars, film shots, reflections in the water, light beams between the trees and softer shadows. It steps down by itself when the computer gets slow.
+- **Lofi music.** The app writes and plays its own lofi: mellow piano, warm guitar, soft drums and a little vinyl crackle. Every song is new and lasts about three minutes, and every region has its own mood. It uses no samples and no recordings, and like the rest of the app it is under the MIT licence, so you can use it in your videos.
 - **Sound.** Steps, wind, water, birds and the fire are made live in the browser. There are no audio files. A mixer sets how loud each part is.
 - **A calm screen.** The controls fade away while you work, and the clock shows only the minutes until the last one begins.
 - **Take it along.** Save your journey, journal, hiker, dog and notes to a file, and load it on another computer.
@@ -44,6 +45,8 @@ It is a single file, so you can keep it on your desktop or on a USB stick.
 | Your dog, in the Hiker panel |
 | --- |
 | ![The hiker with a black Labrador in an orange harness, and the panel with breeds, coats and colours](docs/pictures/v11-dog.jpg) |
+
+![A steam train leaves a stone gallery and crosses a viaduct in the snow, while the hiker gets a lift from a rider](docs/pictures/v12-train.jpg)
 
 | Company at the campfire | A lift from a rider |
 | --- | --- |
@@ -107,6 +110,7 @@ Every version is kept as a ready file and as source code.
 
 | Version | Ready file | Source code | What changed |
 | --- | --- | --- | --- |
+| 12 | [trail-timer.html](releases/version-12/trail-timer.html) | tag `v12.0.0` | Original lofi music, trains that leave a real tunnel, and more natural movements |
 | 11 | [trail-timer.html](releases/version-11/trail-timer.html) | tag `v11.0.0` | Your own dog, with a name, and the full rate of fast screens on Ultra |
 | 10 | [trail-timer.html](releases/version-10/trail-timer.html) | tag `v10.0.0` | New effects on the Ultra level |
 | 9 | [trail-timer.html](releases/version-9/trail-timer.html) | tag `v9.0.0` | Notes in the colours of each region |
@@ -164,6 +168,7 @@ python3 src/page/build.py trail-timer.html site
 | `breeds.js` | The six dogs: their shapes, ears, coats and colours |
 | `traffic.js`, `horse.js`, `vehicles.js`, `dog.js` | Everyone else on the trail |
 | `glass.js`, `sound.js`, `sun.js` | Glass controls, sound, the real sky |
+| `lofi.js` | The instruments and the song writer for the music |
 | `loader/` | Draws the landscape of the loading screen and writes it into `index.html` |
 | `page/` | The online page that opens faster and works offline, and its picture for link previews |
 
